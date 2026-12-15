@@ -1,0 +1,16 @@
+[Unit]
+Description=VieNeu-TTS v3 Turbo (48kHz, Viet-Anh) cho robot-ai, cong 8002
+After=network-online.target
+
+[Service]
+User=iop
+WorkingDirectory=/home/iop/ai/robot
+Environment=HOME=/home/iop
+Environment=HF_HUB_OFFLINE=1
+Environment=OMP_NUM_THREADS=8
+ExecStart=/home/iop/ai/venvs-vieneu/bin/uvicorn tts_vieneu:app --host 127.0.0.1 --port 8002 --log-level warning
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

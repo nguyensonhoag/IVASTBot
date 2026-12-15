@@ -1,0 +1,23 @@
+# ==== Mic thật (ReSpeaker) – dịch vụ robot-mic: BẤM NÚT ĐỂ NÓI ====
+# Sửa xong: sudo systemctl restart robot-mic        Xem robot nghe gì: journalctl -u robot-mic -f
+#
+# Nút: trang https://<IP-Jetson>:8443 -> "Mic robot"  (bấm = nghe tới khi im; giữ = nói, thả ra là gửi)
+#      hoặc từ chương trình khác / nút cứng / ROS:  curl -X POST localhost:8003/toggle   (/listen, /stop, GET /state)
+#      Bấm lúc robot đang nói -> robot im ngay và nghe câu mới.
+
+mode: button              # button = chỉ nghe khi bấm nút | always = nghe mọi câu (dễ lẫn chuyện người xung quanh)
+port: 8003                # cổng nhận lệnh nút (chỉ trong máy; trang web 8443 chuyển tiếp vào đây)
+beep: true                # "bíp" khi bắt đầu nghe
+wait_start_sec: 6         # bấm rồi mà quá chừng này giây chưa nói gì -> thôi
+hang_ms: 700              # im bao lâu thì coi là nói xong (giữ nút thì thả nút là gửi ngay, không phải chờ)
+max_sec: 15               # một lần nói tối đa
+min_speech_sec: 0.4
+channel: 0                # kênh ReSpeaker: 0 = đã xử lý trên chip (khử ồn, khử vọng loa)
+input: ReSpeaker          # tên (một phần) thiết bị mic
+output: ReSpeaker         # loa: jack 3,5 mm trên ReSpeaker (chip dùng chính tiếng loa để khử vọng)
+session: mic
+session_idle_sec: 120     # quá chừng này giây không ai bấm nút -> coi là khách mới (quên lịch sử hội thoại)
+# Chế độ ROS (IVASTBot): câu nghe được chuyển cho node ivastbot_voice (dịch vụ robot-ivastbot) -> session_node /
+# guide_node trên ROSCUBE (dẫn đường, tạm biệt, hủy...). Node đó không chạy -> tự trả lời bằng /converse như cũ.
+# Để trống "" = tắt, luôn trả lời trực tiếp.
+handoff_url: http://127.0.0.1:8004/heard

@@ -1,0 +1,128 @@
+% iVASTBot hardware overview diagram (colour-coded by body region)
+% Robot photo on the left; horizontal arrows point right to the detailed hardware
+% of each body region (head / body / lower body).
+% Compile from docs/thesis/TikZ/ :  pdflatex hardware_overview.tex
+% Export:  pdftoppm -png -r 300 -singlefile hardware_overview.pdf ../images/hardware_overview
+%
+% Raster sources live in ../images/hardware/ .
+\documentclass[border=12pt]{standalone}
+
+\usepackage{tikz}
+\usepackage{graphicx}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds}
+
+\newcommand{\imgdir}{../images/hardware}
+
+% ---- region / accent colours ----
+\definecolor{headcol}{RGB}{124,58,173}   % purple  : head
+\definecolor{bodycol}{RGB}{30,110,200}   % blue    : body / computers
+\definecolor{lowcol}{RGB}{222,120,20}    % orange  : lower body / drivetrain
+\definecolor{lancol}{RGB}{30,150,70}     % green   : LAN
+\definecolor{cancol}{RGB}{210,50,50}     % red     : CAN
+\definecolor{robotcol}{RGB}{45,80,110}   % slate   : the robot itself
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.6mm]},
+    font=\sffamily,
+    % framed photo (colour passed per region)
+    comp/.style={inner sep=2pt, draw=#1, line width=1.1pt, fill=white},
+    comp/.default=black!40,
+    capn/.style={font=\sffamily\scriptsize, align=center},
+    % region pointers + badges
+    region/.style={->, line width=1.5pt, draw=#1},
+    badge/.style={font=\sffamily\small\bfseries, text=white, fill=#1,
+                  rounded corners=2.5pt, inner sep=3pt},
+    % component links + link badges
+    link/.style={->, line width=1.1pt, draw=#1},
+    bilink/.style={<->, line width=1.1pt, draw=#1},
+    lbadge/.style={font=\sffamily\scriptsize\bfseries, text=white, fill=#1,
+                   rounded corners=2pt, inner sep=2.5pt}
+]
+
+% ============================ ROBOT PHOTO (left) ============================
+\node[anchor=south west, inner sep=0, draw=robotcol, line width=1.4pt]
+      (robot) at (0,0) {\includegraphics[width=6cm]{\imgdir/Ivastbot.jpg}};
+\node[badge=robotcol, anchor=north] at (robot.south) {IVASTbot};
+
+% region pointers leave the robot's east edge (x=6) at the centre height of
+% their target node, so every arrow is perfectly horizontal.
+\coordinate (rHead)  at (6.0, 7.0);
+\coordinate (rBody)  at (6.0, 4.6);
+\coordinate (rLower) at (6.0, 1.5);
+
+% ============================ HEAD : SCREEN ============================
+\node[comp=headcol, label={[capn, text=headcol]below:Screen}] (screen) at (9.3,7.0)
+      {\includegraphics[width=2.4cm]{\imgdir/sreen.png}};
+
+% ============================ BODY : COMPUTERS ============================
+\node[comp=bodycol, label={[capn, text=bodycol]below:ROScube\\(embedded PC)}]
+      (roscube) at (12.0,4.6) {\includegraphics[width=2.2cm]{\imgdir/roscube.png}};
+\node[comp=bodycol, label={[capn, text=bodycol]below:Jetson\\(embedded PC)}]
+      (jetson) at (15.2,4.6) {\includegraphics[width=1.9cm]{\imgdir/Jetson.png}};
+
+% Jetson peripherals (stacked at the right)
+\node[comp=bodycol, label={[capn, text=bodycol]below:Microphone}] (micro) at (18.2,5.9)
+      {\includegraphics[width=1.8cm]{\imgdir/Micro.png}};
+\node[draw=bodycol, line width=1.1pt, fill=bodycol!10, minimum width=1.7cm,
+      minimum height=1.3cm, rounded corners=3pt, text=bodycol!80!black,
+      label={[capn, text=bodycol]below:Speaker}] (speaker) at (18.3,3.5)
+      {\sffamily\bfseries Speaker};
+
+% ============================ LOWER BODY : SERVOS + DRIVERS (one row) ============================
+% Each pair = DC servo beside its IDS830 driver.  Layout left->right:
+%   servoL -- driverL ---(middle link)--- driverR -- servoR
+\node[comp=lowcol, label={[capn, text=lowcol!85!black]below:DC servo motor}]
+      (servoL) at (9.1,1.5) {\includegraphics[width=1.6cm]{\imgdir/DCservo.png}};
+\node[comp=lowcol, label={[capn, text=lowcol!85!black]below:IDS830 driver}]
+      (driverL) at (11.5,1.5) {\includegraphics[width=2.2cm]{\imgdir/IDS83-driver.png}};
+\node[comp=lowcol, label={[capn, text=lowcol!85!black]below:IDS830 driver}]
+      (driverR) at (15.1,1.5) {\includegraphics[width=2.2cm]{\imgdir/IDS83-driver.png}};
+\node[comp=lowcol, label={[capn, text=lowcol!85!black]below:DC servo motor}]
+      (servoR) at (17.5,1.5) {\includegraphics[width=1.6cm]{\imgdir/DCservo.png}};
+
+% ============================ TINTED REGION GROUP BOXES ============================
+\begin{scope}[on background layer]
+  % head
+  \fill[headcol!8, rounded corners=6pt] (7.85,5.55) rectangle (10.55,8.15);
+  \draw[headcol!55, line width=0.8pt, rounded corners=6pt] (7.85,5.55) rectangle (10.55,8.15);
+  % body / computers
+  \fill[bodycol!8, rounded corners=6pt] (10.65,2.95) rectangle (16.45,5.95);
+  \draw[bodycol!55, line width=0.8pt, rounded corners=6pt] (10.65,2.95) rectangle (16.45,5.95);
+  % lower body / drivetrain
+  \fill[lowcol!9, rounded corners=6pt] (8.05,0.25) rectangle (18.55,2.55);
+  \draw[lowcol!60, line width=0.8pt, rounded corners=6pt] (8.05,0.25) rectangle (18.55,2.55);
+\end{scope}
+
+% ============================ REGION POINTERS + BADGES ============================
+\draw[region=headcol] (rHead)  -- (screen.west);
+\draw[region=bodycol] (rBody)  -- (roscube.west);
+\draw[region=lowcol]  (rLower) -- (servoL.west);
+\node[badge=headcol] at (7.05,7.38) {Head};
+\node[badge=bodycol] at (7.30,4.98) {Body};
+\node[badge=lowcol]  at (7.10,1.92) {Lower body};
+
+% ============================ LINKS ============================
+% ROScube <-> Jetson over LAN
+\draw[bilink=lancol] (roscube.east) -- (jetson.west);
+\node[lbadge=lancol] at ($(roscube.east)!0.5!(jetson.west)+(0,0.32)$) {LAN};
+
+% microphone (in) and speaker (out) on the Jetson
+\draw[link=bodycol] (micro.west)  -- (jetson.east);
+\draw[link=bodycol] (jetson.east) -- (speaker.west);
+
+% each IDS830 driver drives / reads its DC servo
+\draw[bilink=lowcol] (servoL.east) -- (driverL.west);
+\draw[bilink=lowcol] (driverR.east) -- (servoR.west);
+
+% the two drivers are wired together
+\draw[draw=lowcol, line width=1.2pt] (driverL.east) -- (driverR.west);
+\coordinate (canmid) at ($(driverL.east)!0.5!(driverR.west)$);
+
+% midpoint of the driver link goes up to the ROScube over the CAN bus.
+% Start from the ROScube's south-east corner so the link clears the centred caption.
+\draw[bilink=cancol] (canmid) -- (roscube.south east);
+\node[lbadge=cancol, anchor=east] at (13.0,2.6) {CAN};
+
+\end{tikzpicture}
+\end{document}

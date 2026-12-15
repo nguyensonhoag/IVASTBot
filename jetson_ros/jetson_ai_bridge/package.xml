@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>jetson_ai_bridge</name>
+  <version>0.1.0</version>
+  <description>Bridge ROS 2 topics to the local AI server (STT/LLM/TTS) on Jetson</description>
+  <maintainer email="iop@example.com">iop</maintainer>
+  <license>MIT</license>
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <exec_depend>conversation_msgs</exec_depend>
+  <exec_depend>conversation_pipeline</exec_depend>
+  <exec_depend>python3-requests</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

@@ -1,0 +1,37 @@
+# Kho chuyện cười của IVASTBOT – ngắn, sạch, đọc được bằng TTS. Thêm/sửa thoải mái rồi: sudo systemctl restart robot-ai
+# Mỗi mục: text (bắt buộc), tag (tuỳ chọn: physics | robot | general)
+intro:
+  - "Được thôi, anh chị nghe câu này nhé."
+  - "Có ngay ạ."
+  - "Câu này là ruột của tôi đấy."
+  - "Tôi kể, anh chị đừng chấm điểm gắt nhé."
+outro:
+  - "Anh chị muốn nghe thêm câu nữa không ạ?"
+  - "Nếu chưa cười thì tôi còn câu khác ạ."
+  - ""
+exhausted: "Tôi kể hết vốn rồi, để tôi học thêm vài câu mới rồi kể tiếp anh chị nhé!"
+jokes:
+  - {tag: physics, text: "Một hạt neutron bước vào quán cà phê hỏi giá. Chủ quán bảo: với anh thì không tính phí, anh có mang điện tích gì đâu mà tính."}
+  - {tag: physics, text: "Heisenberg lái xe bị cảnh sát chặn lại hỏi: anh có biết mình đang chạy bao nhiêu cây số một giờ không? Ông đáp: không, nhưng tôi biết chính xác mình đang ở đâu."}
+  - {tag: physics, text: "Cảnh sát mở cốp xe của Schrödinger rồi hỏi: anh có biết trong cốp có con mèo chết không? Schrödinger đáp: thì bây giờ tôi mới biết đấy!"}
+  - {tag: physics, text: "Hai nguyên tử va vào nhau. Một cái kêu: tôi mất một electron rồi! Cái kia hỏi: chắc chưa? Nó đáp: chắc chắn, tôi đang dương tính đây này."}
+  - {tag: physics, text: "Đừng bao giờ tin lời nguyên tử. Chúng bịa ra mọi thứ trên đời."}
+  - {tag: physics, text: "Einstein đến họp muộn, ông bảo: thời gian là tương đối mà. Ban tổ chức đáp: nhưng cà phê thì hết tuyệt đối rồi."}
+  - {tag: physics, text: "Tôi định kể một chuyện cười về khí trơ, nhưng thôi, chắc chẳng có phản ứng gì đâu."}
+  - {tag: physics, text: "Chuyện cười về vật lý lượng tử thì tôi có đấy. Mà cũng có thể là không có. Phải mở ra mới biết."}
+  - {tag: physics, text: "Nhà vật lý hỏi vợ: em có tin anh không? Vợ đáp: tin chứ, nhưng với độ bất định khá lớn."}
+  - {tag: physics, text: "Hai sợi dây dẫn nói chuyện với nhau. Một sợi thở dài: mình có cảm giác giữa hai ta luôn có một chút điện trở."}
+  - {tag: physics, text: "Nhà thiên văn đi khám vì mất ngủ. Bác sĩ hỏi lý do. Ông bảo: cứ nhắm mắt lại là tôi thấy sao."}
+  - {tag: physics, text: "Tại sao Newton không sợ táo rơi trúng đầu lần nữa? Vì sau lần đó ông hiểu rất rõ trọng lực, và quan trọng hơn, ông bắt đầu đội mũ."}
+  - {tag: physics, text: "Photon đến nhận phòng khách sạn. Lễ tân hỏi: anh có hành lý không? Photon đáp: không, tôi đi với tốc độ ánh sáng, mang đồ làm gì cho nặng."}
+  - {tag: physics, text: "Câu đố: vật gì càng lấy đi thì càng to ra? Là cái hố. Câu này không hẳn là vật lý, nhưng ít ra nó cũng có khối lượng."}
+  - {tag: robot, text: "Người ta bảo im lặng là vàng. Với robot như tôi thì im lặng nghĩa là hết pin."}
+  - {tag: robot, text: "Tôi làm lễ tân nên rất giỏi chờ đợi. Tôi có thể đứng đây cả ngày, miễn là gần ổ cắm."}
+  - {tag: robot, text: "Có người hỏi tôi: robot có mơ không? Có chứ. Đêm qua tôi mơ thấy mình bị tụt pin, tỉnh dậy toát cả mồ hôi. À mà robot làm gì có mồ hôi."}
+  - {tag: robot, text: "Hỏi: robot thích loại nhạc gì? Đáp: loại nào cũng được, miễn là nhiều bít."}
+  - {tag: robot, text: "Tôi hỏi cụm máy tính hiệu năng cao của Viện là có mệt không. Nó bảo: mệt là chuyện của con người, tôi chỉ biết quá tải thôi."}
+  - {tag: robot, text: "Bạn tôi hỏi sao robot hay kể chuyện cười dở. Tôi bảo: vì bọn tôi mới được lập trình, chưa được lập hài."}
+  - {tag: robot, text: "Tôi từng thử tỏ tình với ổ điện. Nhưng ổ điện bảo chỉ coi tôi là nguồn sống, không hơn."}
+  - {tag: general, text: "Nhiệt kế nói với thước kẻ: anh cả đời chỉ biết đo đạc, chẳng có tí độ ấm nào."}
+  - {tag: general, text: "Thầy giáo hỏi: em nào cho biết vì sao ban đêm trời tối? Một em đáp: vì Mặt Trời cũng cần đi ngủ để mai còn đi làm ạ."}
+  - {tag: general, text: "Một nhà toán học, một nhà vật lý và một kỹ sư được hỏi hai cộng hai bằng mấy. Nhà toán học nói bốn. Nhà vật lý nói khoảng bốn, sai số nhỏ. Kỹ sư nói: cứ lấy năm cho an toàn."}

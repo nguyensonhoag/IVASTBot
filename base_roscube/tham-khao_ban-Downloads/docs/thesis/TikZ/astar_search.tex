@@ -1,0 +1,76 @@
+% A* grid-search visualization for the global planner (Section X.2)
+% Compile with: pdflatex astar_search.tex   (run from docs/thesis/)
+% Then export the PDF to PNG (pdftoppm -png -r 300 ...).
+%
+% Shows an occupancy grid with start, goal, obstacles, the expanded (closed)
+% cells, the frontier (open) cells, and the optimal path, illustrating that A*
+% expands cells in order of f(n) = g(n) + h(n).
+\documentclass[border=12pt]{standalone}
+
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.4mm]},
+    font=\sffamily,
+    cellfont/.style={font=\sffamily\bfseries\small}
+]
+
+% ===================== CELL FILLS =====================
+% expanded / closed set
+\foreach \c/\r in {%
+    1/5,2/5,3/5,4/5,5/5, 0/4,1/4,2/4, 0/3,1/3,2/3,5/3,
+    0/2,1/2,2/2,5/2, 0/1, 0/0,1/0,2/0,3/0}
+  \fill[blue!18] (\c,\r) rectangle ++(1,1);
+
+% frontier / open set
+\foreach \c/\r in {6/5,7/5, 8/4, 6/3,7/3, 6/2, 5/1,6/1, 5/0}
+  \fill[yellow!55] (\c,\r) rectangle ++(1,1);
+
+% obstacles (lethal wall with a gap at the top)
+\foreach \c/\r in {4/0,4/1,4/2,4/3}
+  \fill[black!78] (\c,\r) rectangle ++(1,1);
+
+% optimal-path cells
+\foreach \c/\r in {2/1,3/1,3/2,3/3,3/4,4/4,5/4,6/4}
+  \fill[orange!35] (\c,\r) rectangle ++(1,1);
+
+% start & goal
+\fill[green!60!black] (1,1) rectangle ++(1,1);
+\fill[red!70]         (7,4) rectangle ++(1,1);
+
+% ===================== GRID LINES =====================
+\draw[step=1, black!35, line width=0.4pt] (0,0) grid (9,6);
+\draw[black!55, line width=0.8pt] (0,0) rectangle (9,6);
+
+% ===================== OPTIMAL PATH POLYLINE =====================
+\draw[orange!85!black, line width=1.6pt, line cap=round, line join=round]
+    (1.5,1.5) -- (2.5,1.5) -- (3.5,1.5) -- (3.5,2.5) -- (3.5,3.5) --
+    (3.5,4.5) -- (4.5,4.5) -- (5.5,4.5) -- (6.5,4.5) -- (7.5,4.5);
+
+% ===================== START / GOAL LABELS =====================
+\node[cellfont, white] at (1.5,1.5) {S};
+\node[cellfont, white] at (7.5,4.5) {G};
+
+% ===================== LEGEND =====================
+\def\lx{9.7}                 % legend square x
+\def\tx{10.35}               % legend text x
+\foreach \y/\col/\txt in {%
+    5.3/{green!60!black}/{Start (S)},
+    4.6/{red!70}/{Goal (G)},
+    3.9/{black!78}/{Obstacle (lethal cell)},
+    3.2/{blue!18}/{Expanded — closed set},
+    2.5/{yellow!55}/{Frontier — open set}}
+{
+  \fill[\col] (\lx,\y) rectangle ++(0.5,0.5);
+  \draw[black!45, line width=0.4pt] (\lx,\y) rectangle ++(0.5,0.5);
+  \node[anchor=west, font=\sffamily\small] at (\tx,{\y+0.25}) {\txt};
+}
+% optimal path swatch
+\draw[orange!85!black, line width=1.6pt] (\lx,2.05) -- ++(0.5,0);
+\node[anchor=west, font=\sffamily\small] at (\tx,2.05) {Optimal path};
+
+\end{tikzpicture}
+\end{document}

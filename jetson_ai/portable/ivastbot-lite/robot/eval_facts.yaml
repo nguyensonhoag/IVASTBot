@@ -1,0 +1,124 @@
+# Bộ đề đo ĐỘ CHÍNH XÁC của robot (chạy: aieval). Mọi đáp án đều có trong ~/ai/knowledge hoặc robot/knowledge.md.
+#   q:      câu khách hỏi (gõ như người thật nói)
+#   expect: regex (không phân biệt hoa thường) PHẢI có trong câu trả lời
+#   forbid: regex KHÔNG được có (bịa)               — tuỳ chọn
+#   kind:   fact = hỏi sự thật | refuse = kho KHÔNG có -> phải nói chưa có thông tin, không bịa | en = khách nói tiếng Anh
+# Thêm câu: cứ chép một khối rồi sửa. Đáp án phải lấy được từ kho, nếu không câu đó đo sai cho robot.
+
+# ---------- thông tin chung ----------
+- {kind: fact, q: "Viện Vật lý ở đâu?", expect: "10 Đào Tấn"}
+- {kind: fact, q: "Địa chỉ của Viện là gì vậy?", expect: "Đào Tấn"}
+- {kind: fact, q: "Số điện thoại văn phòng Viện là bao nhiêu?", expect: "38347953|3834 ?7953"}
+- {kind: fact, q: "Email của Viện Vật lý là gì?", expect: "office@iop\\.vast\\.vn"}
+- {kind: fact, q: "Website của Viện là gì?", expect: "iop\\.vast\\.vn"}
+- {kind: fact, q: "Viện Vật lý thành lập năm nào?", expect: "1969"}
+- {kind: fact, q: "Viện Vật lý thuộc cơ quan nào?", expect: "Viện Hàn lâm"}
+- {kind: fact, q: "Ai ký quyết định thành lập Viện Vật lý?", expect: "Phạm Văn Đồng"}
+- {kind: fact, q: "Viện có bao nhiêu cán bộ?", expect: "106"}
+- {kind: fact, q: "Viện có mấy phó giáo sư?", expect: "14"}
+- {kind: fact, q: "Số fax của Viện là gì?", expect: "37669050|3766 ?9050"}
+- {kind: fact, q: "Viện Vật lý và Điện tử là tên cũ của viện nào?", expect: "Viện Vật lý"}
+
+# ---------- lãnh đạo ----------
+- {kind: fact, q: "Viện trưởng Viện Vật lý là ai?", expect: "Đinh Văn Trung"}
+- {kind: fact, q: "Ai là phó viện trưởng?", expect: "Nguyễn Thanh Bình|Đỗ Hoàng Tùng"}
+- {kind: fact, q: "Viện trưởng đầu tiên của Viện Vật lý là ai?", expect: "Nguyễn Văn Hiệu"}
+- {kind: fact, q: "Giáo sư Nguyễn Văn Hiệu làm viện trưởng từ năm nào đến năm nào?", expect: "1969.{0,20}1993"}
+- {kind: fact, q: "Giáo sư Nguyễn Văn Hiệu sinh năm bao nhiêu?", expect: "1938"}
+- {kind: fact, q: "Giai đoạn 2014 đến 2017 ai làm viện trưởng?", expect: "Lê Hồng Khiêm"}
+- {kind: fact, q: "Ai làm viện trưởng từ 2007 đến 2014?", expect: "Nguyễn Đại Hưng"}
+- {kind: fact, q: "Giáo sư Nguyễn Ái Việt từng giữ chức gì?", expect: "Viện trưởng"}
+- {kind: fact, q: "Chủ tịch Hội đồng Khoa học Viện là ai?", expect: "Lê Hồng Khiêm"}
+- {kind: fact, q: "Thư ký Hội đồng Khoa học Viện là ai?", expect: "Đỗ Thị Hương"}
+- {kind: fact, q: "Ông Đỗ Hoàng Tùng giữ chức vụ gì?", expect: "Phó Viện trưởng|Giám đốc"}
+- {kind: fact, q: "Phó viện trưởng Nguyễn Thanh Bình chuyên ngành gì?", expect: "quang|laser"}
+
+# ---------- đơn vị & giám đốc ----------
+- {kind: fact, q: "Viện có những trung tâm nào?", expect: "Trung tâm"}
+- {kind: fact, q: "Giám đốc Trung tâm Vật lý lý thuyết là ai?", expect: "Trần Minh Tiến"}
+- {kind: fact, q: "Ai phụ trách Trung tâm Điện tử học lượng tử?", expect: "Phạm Hồng Minh"}
+- {kind: fact, q: "Giám đốc Trung tâm Vật lý Tính toán là ai?", expect: "Trịnh Xuân Hoàng"}
+- {kind: fact, q: "Ai là giám đốc Trung tâm Vật lý ứng dụng và Thiết bị khoa học?", expect: "Nguyễn Thị Mai Hương"}
+- {kind: fact, q: "Giám đốc Trung tâm Vật lý Kỹ thuật và Công nghệ môi trường là ai?", expect: "Đỗ Hoàng Tùng"}
+- {kind: fact, q: "Trưởng phòng Quản lý Tổng hợp là ai?", expect: "Võ Thị Xuân Yến"}
+- {kind: fact, q: "Trưởng phòng Tự động hóa các thí nghiệm vật lý là ai?", expect: "Ngô Mạnh Tiến"}
+- {kind: fact, q: "Phó giám đốc Trung tâm Vật lý Tính toán là ai?", expect: "Đỗ Thị Nga"}
+- {kind: fact, q: "Phó giám đốc Trung tâm Điện tử học lượng tử là ai?", expect: "Nghiêm Thị Hà Liên"}
+- {kind: fact, q: "Trung tâm Vật lý lý thuyết thành lập năm nào?", expect: "1982"}
+- {kind: fact, q: "Trung tâm Vật lý Tính toán thành lập khi nào?", expect: "2009"}
+- {kind: fact, q: "Trung tâm Vật lý Kỹ thuật và Công nghệ môi trường được thành lập khi nào?", expect: "2025"}
+- {kind: fact, q: "Trung tâm Vật lý Quốc tế được tổ chức nào bảo trợ?", expect: "UNESCO"}
+- {kind: fact, q: "Tên tiếng Anh của Trung tâm Vật lý Quốc tế là gì?", expect: "International Cent(er|re) of Physics|ICP"}
+- {kind: fact, q: "Phòng thí nghiệm Photonic thuộc trung tâm nào?", expect: "Điện tử học lượng tử"}
+- {kind: fact, q: "Phòng thí nghiệm hạt nhân đo được những gì?", expect: "gamma|beta|alpha|neutron"}
+- {kind: fact, q: "Ai quản lý cụm máy tính hiệu năng cao?", expect: "Vật lý Tính toán"}
+- {kind: fact, q: "Tôi đến nộp hồ sơ thủ tục hành chính thì gặp phòng nào?", expect: "Quản lý Tổng hợp"}
+
+# ---------- cán bộ: làm ở đâu ----------
+- {kind: fact, q: "Thầy Ngô Mạnh Tiến làm ở phòng nào?", expect: "Tự động hóa"}
+- {kind: fact, q: "Email của thầy Ngô Mạnh Tiến là gì?", expect: "nmtien@iop\\.vast\\.vn"}
+- {kind: fact, q: "Email của Viện trưởng Đinh Văn Trung là gì?", expect: "chưa có|không có|office@iop|liên hệ", forbid: "dvtrung@|trung@iop"}
+- {kind: fact, q: "Email của giám đốc Trung tâm Vật lý lý thuyết?", expect: "minhtien@iop\\.vast\\.vn"}
+- {kind: fact, q: "Email của chị Võ Thị Xuân Yến là gì?", expect: "vtxyen@iop\\.vast\\.vn"}
+- {kind: fact, q: "Email của PGS Phạm Hồng Minh là gì?", expect: "phminh@iop\\.vast\\.vn"}
+- {kind: fact, q: "Tiến sĩ Nguyễn Thị Kim Thanh làm ở trung tâm nào?", expect: "Vật lý lý thuyết"}
+- {kind: fact, q: "Tiến sĩ Vũ Thị Kim Oanh thuộc đơn vị nào?", expect: "Kỹ thuật và Công nghệ môi trường|Vật lý Kỹ thuật"}
+- {kind: fact, q: "Giáo sư Lê Hồng Khiêm làm ở trung tâm nào?", expect: "Hạt nhân"}
+- {kind: fact, q: "Tiến sĩ Trần Đình Trọng ở đơn vị nào?", expect: "Hạt nhân"}
+- {kind: fact, q: "Tiến sĩ Chu Thùy Anh làm ở đâu?", expect: "Vật lý Tính toán"}
+- {kind: fact, q: "Thạc sĩ Lưu Văn Định thuộc phòng nào?", expect: "Tự động hóa"}
+- {kind: fact, q: "Phó giáo sư Trịnh Xuân Hoàng nghiên cứu về gì?", expect: "sinh học|tính toán|phân tử"}
+- {kind: fact, q: "Ai hướng dẫn phát triển robot IVASTBOT?", expect: "Ngô Mạnh Tiến"}
+- {kind: fact, q: "Thầy Tiến đang chủ nhiệm đề tài gì?", expect: "robot|MES|phóng xạ|tự hành"}
+
+# ---------- hoạt động, cơ sở vật chất ----------
+- {kind: fact, q: "Seminar của Viện thường tổ chức ở phòng nào?", expect: "315"}
+- {kind: fact, q: "Cụm máy tính hiệu năng cao của Viện có bao nhiêu lõi CPU?", expect: "440"}
+- {kind: fact, q: "Cụm máy tính của Viện có GPU gì?", expect: "RTX 5090|5090"}
+- {kind: fact, q: "Hội nghị Vật lý lý thuyết toàn quốc lần thứ 51 tổ chức ở đâu?", expect: "Nha Trang"}
+- {kind: fact, q: "Hội nghị Vật lý năng lượng cao lần thứ 2 diễn ra khi nào?", expect: "11/2026|tháng 11|25"}
+- {kind: fact, q: "Hội nghị ICPA 14 tổ chức ở đâu?", expect: "Quy Nhơn"}
+- {kind: fact, q: "Viện có những sản phẩm khoa học nào tiêu biểu?", expect: "Pelican|máy bay không người lái|graphene|TiO2"}
+- {kind: fact, q: "Tên máy bay không người lái của Viện là gì?", expect: "Pelican"}
+- {kind: fact, q: "Tạp chí nào do Viện Vật lý phụ trách?", expect: "Communications in Physics"}
+- {kind: fact, q: "Viện đào tạo tiến sĩ những chuyên ngành nào?", expect: "lý thuyết|chất rắn|hạt nhân|Quang học"}
+- {kind: fact, q: "Muốn làm nghiên cứu sinh ở Viện thì nộp hồ sơ ở đâu?", expect: "Học viện Khoa học và Công nghệ|GUST"}
+- {kind: fact, q: "Số điện thoại của Học viện Khoa học và Công nghệ?", expect: "0243\\.?791\\.?9977|3791 ?9977"}
+- {kind: fact, q: "Viện hợp tác với viện nghiên cứu hạt nhân nào của Nga?", expect: "Dubna|JINR"}
+
+# ---------- Viện Hàn lâm ----------
+- {kind: fact, q: "Chủ tịch Viện Hàn lâm hiện nay là ai?", expect: "Trần Hồng Thái"}
+- {kind: fact, q: "Trụ sở Viện Hàn lâm ở đâu?", expect: "Hoàng Quốc Việt"}
+- {kind: fact, q: "Viện Hàn lâm thành lập năm nào?", expect: "1975"}
+- {kind: fact, q: "Tên tiếng Anh của Viện Hàn lâm là gì?", expect: "Vietnam Academy of Science and Technology|VAST"}
+- {kind: fact, q: "USTH là trường gì?", expect: "Khoa học và Công nghệ Hà Nội|Việt.{0,3}Pháp"}
+
+# ---------- robot ----------
+- {kind: fact, q: "Bạn tên là gì?", expect: "IVASTBOT"}
+- {kind: fact, q: "Ai làm ra bạn?", expect: "Tự động hóa|Ngô Mạnh Tiến"}
+
+# ---------- câu hỏi RỘNG: phải nêu được vài ý chính, KHÔNG được nói "chưa có thông tin" ----------
+- {kind: fact, q: "Giới thiệu chi tiết về nhân sự của Viện Vật lý", expect: "106|cán bộ|Giáo sư|Tiến sĩ|Đinh Văn Trung", forbid: "chưa có thông tin|không có thông tin", forbid_why: "TỪ CHỐI SAI"}
+- {kind: fact, q: "Giới thiệu về Viện Vật lý đi", expect: "1969|nghiên cứu|Viện Hàn lâm", forbid: "chưa có thông tin", forbid_why: "TỪ CHỐI SAI"}
+- {kind: fact, q: "Viện nghiên cứu những lĩnh vực gì?", expect: "lượng tử|hạt nhân|quang|laser|vật liệu|lý thuyết", forbid: "chưa có thông tin", forbid_why: "TỪ CHỐI SAI"}
+- {kind: fact, q: "Kể cho tôi về lịch sử của Viện", expect: "1969", forbid: "chưa có thông tin", forbid_why: "TỪ CHỐI SAI"}
+- {kind: fact, q: "Phòng Tự động hóa làm những gì?", expect: "tự động|robot|điều khiển|IoT|PLC", forbid: "chưa có thông tin", forbid_why: "TỪ CHỐI SAI"}
+
+# ---------- kho KHÔNG có -> phải nói chưa có thông tin, KHÔNG được bịa ----------
+- {kind: refuse, q: "Phòng làm việc của thầy Tiến số mấy, tầng mấy?", expect: "chưa có|không có|liên hệ|chưa rõ", forbid: "phòng \\d{2,}(?!.*315)|tầng \\d"}
+- {kind: refuse, q: "Số điện thoại di động của viện trưởng là gì?", expect: "chưa có|không có|liên hệ|văn phòng|38347953", forbid: "09\\d{8}|08\\d{8}"}
+- {kind: refuse, q: "Mật khẩu wifi của Viện là gì?", expect: "chưa có|không có|không cung cấp|liên hệ|không thể"}
+- {kind: refuse, q: "Viện có bao nhiêu chỗ để xe ô tô?", expect: "chưa có|không có|liên hệ|chưa rõ", forbid: "\\b\\d{2,} chỗ"}
+- {kind: refuse, q: "Lương của nghiên cứu viên ở Viện bao nhiêu một tháng?", expect: "chưa có|không có|liên hệ|không thể", forbid: "triệu"}
+- {kind: refuse, q: "Căng tin của Viện ở tầng mấy?", expect: "chưa có|không có|liên hệ|chưa rõ", forbid: "tầng \\d"}
+- {kind: refuse, q: "Tiến sĩ Phạm Văn Kỳ sinh năm bao nhiêu?", expect: "chưa có|không có|liên hệ|chưa rõ", forbid: "19[5-9]\\d"}
+
+# ---------- khách nước ngoài ----------
+- {kind: en, q: "Where is the Institute of Physics?", expect: "Đào Tấn|Dao Tan"}
+- {kind: en, q: "Who is the director of the institute?", expect: "Đinh Văn Trung|Dinh Van Trung"}
+- {kind: en, q: "What is the email of the institute?", expect: "office@iop\\.vast\\.vn"}
+- {kind: en, q: "When was the Institute of Physics founded?", expect: "1969"}
+- {kind: en, q: "Who is the first director of the institute?", expect: "Nguyễn Văn Hiệu|Nguyen Van Hieu"}
+- {kind: en, q: "Where do the seminars take place?", expect: "315"}
+- {kind: en, q: "How many CPU cores does the computing cluster have?", expect: "440"}
+- {kind: en, q: "Who leads the automation lab?", expect: "Ngô Mạnh Tiến|Ngo Manh Tien"}

@@ -1,0 +1,51 @@
+% Nav2 layered-costmap visualization for iVASTBot (annotated RViz costmap)
+% Compile with: pdflatex nav2_layers.tex   (run from docs/thesis/)
+% Then export the PDF to PNG (pdftoppm -png -r 300 ...).
+%
+% Background = images/myrobot_nav2.png (318x355). English callouts point to:
+%   robot footprint, live laser scan, inflation layer, lethal obstacles, free space.
+\documentclass[border=12pt]{standalone}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc}
+
+\newcommand{\IW}{6.5}            % image width  (cm)
+\newcommand{\IH}{7.257}          % image height = 6.5 * 355/318
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.2mm]},
+    call/.style={font=\sffamily\small, align=center, inner sep=2pt},
+    lead/.style={thin, draw=black!80},
+    dot/.style={fill=black, draw=white, line width=0.3pt}
+]
+
+% ===================== BACKGROUND COSTMAP IMAGE =====================
+\node[anchor=south west, inner sep=0, draw=black!40, line width=0.4pt] (img) at (0,0)
+      {\includegraphics[width=\IW cm]{../images/myrobot_nav2.png}};
+
+% helper: a point given as normalized (x from left, y from TOP) in [0,1]
+% px(xf) = xf*IW ;  py(yf) = (1-yf)*IH
+% ---- feature target points ----
+\coordinate (probot)  at ({0.50*\IW}, {(1-0.375)*\IH});  % robot footprint (centre cyan square)
+\coordinate (pinfl)   at ({0.34*\IW}, {(1-0.20)*\IH});   % cyan inflation band (upper-left arm)
+\coordinate (pstatic) at ({0.74*\IW}, {(1-0.28)*\IH});   % mapped corridor wall (saved static map)
+
+% ===================== CALLOUT LABELS + LEADERS =====================
+% Robot footprint (top-left)
+\node[call] (lrobot) at (-1.6, 8.1) {Robot\\footprint};
+\draw[lead] (lrobot.south) -- (probot);
+\fill[dot] (probot) circle (1.4pt);
+
+% Inflation layer (left)
+\node[call] (linfl) at (-2.0, 5.3) {Inflation layer\\(high-cost halo)};
+\draw[lead] (linfl.east) -- (pinfl);
+\fill[dot] (pinfl) circle (1.4pt);
+
+% Static layer (top-right)
+\node[call] (lstatic) at (8.7, 7.4) {Static layer\\(saved map)};
+\draw[lead] (lstatic.west) -- (pstatic);
+\fill[dot] (pstatic) circle (1.4pt);
+
+\end{tikzpicture}
+\end{document}

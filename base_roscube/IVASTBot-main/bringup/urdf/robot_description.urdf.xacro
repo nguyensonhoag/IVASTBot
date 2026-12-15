@@ -1,0 +1,523 @@
+<?xml version="1.0"?>
+<!--
+  IvastBot Robot Description (v2 - full upper body, mới từ SolidWorks export "urdf2").
+
+  ============================================================
+  Frame conventions
+  ============================================================
+  SolidWorks (SW) export đã dùng trục:
+      +X = sang TRÁI       (lateral)
+      +Y = LÙI ra sau      (forward/back)
+      +Z = LÊN trên        (up)
+
+  ROS chuẩn (REP-103):
+      +X = TIẾN ra trước
+      +Y = sang TRÁI
+      +Z = LÊN trên
+
+  Để vẽ mesh đúng, ta dùng 1 khớp fixed (base_link -> sw_base_link)
+  với phép xoay yaw = +pi/2 quanh Z:
+      Rz(+pi/2):  (xs, ys, zs)_SW  ->  (-ys, xs, zs)_ROS
+      ->  SW +X (trái)  ->  ROS +Y (trái)   ✓
+      ->  SW +Y (lùi)   ->  ROS -X (lùi)    ✓
+      ->  SW +Z (lên)   ->  ROS +Z (lên)    ✓
+
+  Tịnh tiến đi kèm để gốc base_link rơi vào giữa 2 bánh chủ động,
+  ngang trục bánh xe:
+      Hai bánh chủ động trong SW: SW Y = 0.1652 (ra sau), SW Z = -0.9538 (dưới).
+      Tâm giữa bánh trong SW X = (0.11414 + (-0.16664)) / 2 = -0.0263.
+      => sw_base_link đặt tại ROS xyz = (0.1652, 0.0263, 0.9538).
+
+  ============================================================
+  Kích thước phần thân dưới (đo thực 14/5/2025, ưu tiên hơn CAD)
+  ============================================================
+    wheel_separation         = 0.365 m   (đo trực tiếp trên robot thật)
+    wheel_radius (visual)    = 0.100 m   (theo CAD mới — mesh banh_to{phai,trai}.STL)
+    wheel_length (visual)    = 0.0625 m  (độ dày bánh theo CAD mới)
+    drive_wheel_z_in_baselink= 0.0 m     (tâm bánh = gốc base_link Z)
+    base_footprint_z         = -0.085 m  (giữ nguyên theo bán kính thực tế 0.085, không đổi)
+    head_top_z (xấp xỉ)      ≈ +1.18 m   (trục đầu)
+
+  Ghi chú: CAD export trong SW có khoảng cách bánh = 0.281 m và lệch tâm
+  (X_mid = -0.0263) — sai so với robot thật. Ở URDF này, base_link nằm
+  giữa 2 bánh thật (cách nhau 0.365 m), còn sw_base_link giữ nguyên trục
+  CAD để mesh thân/đầu/cánh tay/caster vẽ đúng hình dạng — bù lại thân CAD
+  hơi lệch ~26 mm so với trục centerline hai bánh, không ảnh hưởng nav.
+
+  ============================================================
+  Joints map (URDF gốc -> URDF mới ROS-frame)
+  ============================================================
+    banh_totrai  -> left_wheel_joint   (continuous, axis -Y)
+    banh_tophai  -> right_wheel_joint  (continuous, axis -Y)
+    truc_dau, truc_1p..4p, truc_1tr..4tr, truc_1/2nhophai, truc_1/2nhotrai
+        -> giữ tên, đổi sang type="fixed" (decorative, không có controller)
+
+  Wheel inertials giữ theo cylinder model (giống URDF cũ) để rviz/Gazebo ổn định.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="robot" params="prefix">
+
+    <!-- ==================================================================== -->
+    <!-- BASE LINK (ROS frame: X-forward, Y-left, Z-up; origin = giữa 2 bánh) -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}base_link"/>
+
+    <!-- ==================================================================== -->
+    <!-- SW BASE LINK — body mesh trong trục SolidWorks gốc                     -->
+    <!-- ==================================================================== -->
+    <joint name="${prefix}sw_base_joint" type="fixed">
+      <!-- Y giảm thêm (0.0263 → -0.0187): dịch body sang ROS -Y để 2 bánh
+           trông như dịch sang TRÁI và rơi vào khe trong thân. Kinematics
+           giữ nguyên (wheel joints không đổi). -->
+      <origin xyz="0.1652 -0.0187 0.9538" rpy="0 0 1.5707963267948966"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}sw_base_link"/>
+    </joint>
+    <link name="${prefix}sw_base_link">
+      <inertial>
+        <origin xyz="0.00012671 0.092982 -0.58655" rpy="0 0 0"/>
+        <mass value="3.74"/>
+        <inertia
+          ixx="0.094862" ixy="1.0174E-05" ixz="1.8848E-06"
+          iyy="0.095126" iyz="0.00012863" izz="0.0871"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/base_link.STL"/>
+        </geometry>
+        <material name="ivastbot_body">
+          <color rgba="0.611764705882353 0.874509803921569 1 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0.09 -0.375" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.36 0.28 1.2"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- ==================================================================== -->
+    <!-- LEFT DRIVE WHEEL (bánh to trái)                                        -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}left_wheel_link">
+      <inertial>
+        <origin xyz="0 -0.02875 0" rpy="0 0 0"/>
+        <mass value="0.78153"/>
+        <inertia
+          ixx="0.0019731" ixy="0" ixz="0"
+          iyy="0.0038637" iyz="0" izz="0.0019731"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5707963267948966 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/banh_totrai.STL"/>
+        </geometry>
+        <material name="wheel_light">
+          <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 -0.02875 0" rpy="1.5707963267948966 0 0"/>
+        <geometry>
+          <cylinder radius="0.085" length="0.0625"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}left_wheel_joint" type="continuous">
+      <origin xyz="0 0.1825 0" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}left_wheel_link"/>
+      <axis xyz="0 -1 0"/>
+      <limit effort="10" velocity="10"/>
+      <dynamics damping="0.1" friction="0.1"/>
+    </joint>
+
+    <!-- ==================================================================== -->
+    <!-- RIGHT DRIVE WHEEL (bánh to phải)                                       -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}right_wheel_link">
+      <inertial>
+        <origin xyz="0 0.02625 0" rpy="0 0 0"/>
+        <mass value="0.78153"/>
+        <inertia
+          ixx="0.0019731" ixy="0" ixz="0"
+          iyy="0.0038637" iyz="0" izz="0.0019731"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5707963267948966 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/banh_tophai.STL"/>
+        </geometry>
+        <material name="wheel_light">
+          <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0.02625 0" rpy="1.5707963267948966 0 0"/>
+        <geometry>
+          <cylinder radius="0.085" length="0.0625"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}right_wheel_joint" type="continuous">
+      <origin xyz="0 -0.1825 0" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}right_wheel_link"/>
+      <axis xyz="0 -1 0"/>
+      <limit effort="10" velocity="10"/>
+      <dynamics damping="0.1" friction="0.1"/>
+    </joint>
+
+    <!-- ==================================================================== -->
+    <!-- HEAD (truc_dau, fixed)                                                 -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}truc_dau">
+      <inertial>
+        <origin xyz="9.04113569684305E-05 0.00343035044046786 0.00526760378515978" rpy="0 0 0"/>
+        <mass value="0.804212206527882"/>
+        <inertia
+          ixx="0.00251030396925274" ixy="5.83659907873418E-05" ixz="8.16780758420559E-08"
+          iyy="0.0047222902412182" iyz="3.55236639397484E-06" izz="0.00472847743562154"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_dau.STL"/>
+        </geometry>
+        <material name="head_cyan">
+          <color rgba="0 1 1 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.05" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.25 0.22 0.28"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}truc_dau_joint" type="fixed">
+      <origin xyz="0 0.0994149501661131 0.227804237686986" rpy="0 0 0"/>
+      <parent link="${prefix}sw_base_link"/>
+      <child link="${prefix}truc_dau"/>
+    </joint>
+
+    <!-- ==================================================================== -->
+    <!-- RIGHT ARM (truc_1p -> 4p, fixed)                                       -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}truc_1p">
+      <inertial>
+        <origin xyz="-0.000305115136653461 0.00314444443681314 0.039114721377826" rpy="0 0 0"/>
+        <mass value="0.332512919034969"/>
+        <inertia
+          ixx="0.000171712495399849" ixy="-3.07618938965606E-06" ixz="1.13607626098856E-06"
+          iyy="0.000203116483576506" iyz="-1.17081332580442E-05" izz="0.000131003826206194"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_1p.STL"/>
+        </geometry>
+        <material name="arm_gray">
+          <color rgba="0.501960784313725 0.501960784313725 0.501960784313725 1"/>
+        </material>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_1p_joint" type="fixed">
+      <origin xyz="-0.186969262078591 0.0991700427904828 0.0770049568700307"
+              rpy="3.14159265358979 1.5707963267949 0"/>
+      <parent link="${prefix}sw_base_link"/>
+      <child link="${prefix}truc_1p"/>
+    </joint>
+
+    <link name="${prefix}truc_2p">
+      <inertial>
+        <origin xyz="0.0971770880938122 -0.012545522786995 -0.00810551893098553" rpy="0 0 0"/>
+        <mass value="0.322134877786555"/>
+        <inertia
+          ixx="0.000219826400767058" ixy="6.51159363308056E-05" ixz="0.000106895840343518"
+          iyy="0.000716765136559059" iyz="-1.3775147669043E-05" izz="0.000725818438302817"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_2p.STL"/>
+        </geometry>
+        <material name="arm_gray"/>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_2p_joint" type="fixed">
+      <origin xyz="-0.00482897398149465 0.0497662637762858 0.067000000000438"
+              rpy="-1.5707963267949 0 0.0967302557540854"/>
+      <parent link="${prefix}truc_1p"/>
+      <child link="${prefix}truc_2p"/>
+    </joint>
+
+    <link name="${prefix}truc_3p">
+      <inertial>
+        <origin xyz="-0.000628459830476491 0.0074681837873817 0.062690036116969" rpy="0 0 0"/>
+        <mass value="0.167838085452356"/>
+        <inertia
+          ixx="9.23943898721375E-05" ixy="4.56607138774844E-07" ixz="1.09707392926679E-06"
+          iyy="8.70046634818593E-05" iyz="-1.30453453495627E-05" izz="7.43231312455758E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_3p.STL"/>
+        </geometry>
+        <material name="arm_gray"/>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_3p_joint" type="fixed">
+      <origin xyz="0.134868625446504 -0.0173757435247465 -0.0250073933106674"
+              rpy="1.57079632679489 0 1.44264118968187"/>
+      <parent link="${prefix}truc_2p"/>
+      <child link="${prefix}truc_3p"/>
+    </joint>
+
+    <link name="${prefix}truc_4p">
+      <inertial>
+        <origin xyz="0.0257061143893757 -0.00426686053350439 -0.0123969585065738" rpy="0 0 0"/>
+        <mass value="0.0252898005716412"/>
+        <inertia
+          ixx="1.27713449094562E-05" ixy="9.84784727256883E-07" ixz="5.10551631747531E-06"
+          iyy="1.86899169330855E-05" iyz="-8.27205007043375E-07" izz="1.93061268875036E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_4p.STL"/>
+        </geometry>
+        <material name="arm_gray"/>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_4p_joint" type="fixed">
+      <origin xyz="-0.0033344652622132 0.0398607780224564 0.0749933624199195"
+              rpy="2.82915281710138 -1.57079631189374 1.96046631249453"/>
+      <parent link="${prefix}truc_3p"/>
+      <child link="${prefix}truc_4p"/>
+    </joint>
+
+    <!-- ==================================================================== -->
+    <!-- LEFT ARM (truc_1tr -> 4tr, fixed)                                      -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}truc_1tr">
+      <inertial>
+        <origin xyz="-0.00315921288713938 -5.2430282337923E-14 0.0391147213775769" rpy="0 0 0"/>
+        <mass value="0.332512919034969"/>
+        <inertia
+          ixx="0.000203414975715506" ixy="-5.75982404132924E-20" ixz="1.17631226151434E-05"
+          iyy="0.000171414003260849" iyz="1.1622243295606E-19" izz="0.000131003826206194"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_1tr.STL"/>
+        </geometry>
+        <material name="arm_gray"/>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_1tr_joint" type="fixed">
+      <origin xyz="0.186969262078352 0.0991700427904952 0.0770049568700665"
+              rpy="1.5707963267949 0.0746937000657209 1.57079632679491"/>
+      <parent link="${prefix}sw_base_link"/>
+      <child link="${prefix}truc_1tr"/>
+    </joint>
+
+    <link name="${prefix}truc_2tr">
+      <inertial>
+        <origin xyz="-0.096200286020124 -0.0186086421455606 -0.00810551894288451" rpy="0 0 0"/>
+        <mass value="0.322134877786555"/>
+        <inertia
+          ixx="0.000230010049302898" ixy="-9.59011360510806E-05" ixz="-0.000105813476581297"
+          iyy="0.000706581488023217" iyz="-2.04935001849056E-05" izz="0.00072581843830282"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_2tr.STL"/>
+        </geometry>
+        <material name="arm_gray"/>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_2tr_joint" type="fixed">
+      <origin xyz="-0.0499999999977419 0 0.0669999999976515"
+              rpy="-1.5707963267949 0 1.5707963267949"/>
+      <parent link="${prefix}truc_1tr"/>
+      <child link="${prefix}truc_2tr"/>
+    </joint>
+
+    <link name="${prefix}truc_3tr">
+      <inertial>
+        <origin xyz="-0.00747364035019299 -0.000559848679639874 0.0626900361191523" rpy="0 0 0"/>
+        <mass value="0.167838085452356"/>
+        <inertia
+          ixx="8.69967318232255E-05" ixy="-4.07035254141255E-07" ixz="1.30548702885787E-05"
+          iyy="9.24023215307712E-05" iyz="9.77224766376709E-07" izz="7.43231312455757E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_3tr.STL"/>
+        </geometry>
+        <material name="arm_gray"/>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_3tr_joint" type="fixed">
+      <origin xyz="-0.133501731620262 -0.0258602058625271 -0.0250073933106395"
+              rpy="2.95028176355285 1.5707963267949 0"/>
+      <parent link="${prefix}truc_2tr"/>
+      <child link="${prefix}truc_3tr"/>
+    </joint>
+
+    <link name="${prefix}truc_4tr">
+      <inertial>
+        <origin xyz="-0.0274496249288521 -0.00308147888852733 0.101028297742993" rpy="0 0 0"/>
+        <mass value="0.0252898005716412"/>
+        <inertia
+          ixx="1.9275777488758E-05" ixy="2.19035420967704E-07" ixz="-5.17109435974076E-06"
+          iyy="1.8871709695381E-05" iyz="-1.61534241862688E-07" izz="1.26199015459065E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_4tr.STL"/>
+        </geometry>
+        <material name="arm_gray"/>
+      </visual>
+    </link>
+    <joint name="${prefix}truc_4tr_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="${prefix}truc_3tr"/>
+      <child link="${prefix}truc_4tr"/>
+    </joint>
+
+    <!-- ==================================================================== -->
+    <!-- RIGHT CASTER (truc_1nhophai pivot + truc_2nhophai wheel, fixed)        -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}truc_1nhophai">
+      <inertial>
+        <origin xyz="0.0114548138320772 0.000423160064061585 0.0178897495207265" rpy="0 0 0"/>
+        <mass value="0.00137473099715305"/>
+        <inertia
+          ixx="1.35763368429505E-07" ixy="-3.08913756825467E-09" ixz="-3.36844587518264E-08"
+          iyy="2.19259052190117E-07" iyz="-1.24426241629313E-09" izz="8.80167643004414E-08"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_1nhophai.STL"/>
+        </geometry>
+        <material name="caster_light">
+          <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.015"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}truc_1nhophai_joint" type="fixed">
+      <!-- z raised 0.025 m (-1.0138 -> -0.9888) so the caster contact sphere is
+           coplanar with the drive wheels; otherwise the front sits 25 mm low and
+           the robot pitches backward onto its back when spawned in Gazebo. -->
+      <origin xyz="-0.095 -0.028706 -0.9888" rpy="3.1416 0 3.1416"/>
+      <parent link="${prefix}sw_base_link"/>
+      <child link="${prefix}truc_1nhophai"/>
+    </joint>
+
+    <link name="${prefix}truc_2nhophai">
+      <inertial>
+        <origin xyz="1.15857355076354E-05 0.000187491463467273 0.00500696661220097" rpy="0 0 0"/>
+        <mass value="0.00292411380947459"/>
+        <inertia
+          ixx="1.01105272904376E-07" ixy="-5.52212827884663E-11" ixz="-1.95926601143351E-10"
+          iyy="1.01382400834972E-07" iyz="1.90673170889776E-09" izz="1.54106108401828E-07"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_2nhophai.STL"/>
+        </geometry>
+        <material name="caster_light"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.02"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}truc_2nhophai_joint" type="fixed">
+      <origin xyz="0 0 0.03" rpy="0 1.5708 0"/>
+      <parent link="${prefix}truc_1nhophai"/>
+      <child link="${prefix}truc_2nhophai"/>
+    </joint>
+
+    <!-- ==================================================================== -->
+    <!-- LEFT CASTER (truc_1nhotrai pivot + truc_2nhotrai wheel, fixed)         -->
+    <!-- ==================================================================== -->
+    <link name="${prefix}truc_1nhotrai">
+      <inertial>
+        <origin xyz="-0.0114316732499873 -0.000841826030175893 0.0178897495207265" rpy="0 0 0"/>
+        <mass value="0.00137473099715303"/>
+        <inertia
+          ixx="1.36100870881151E-07" ixy="-6.13260637754268E-09" ixz="3.36164142690244E-08"
+          iyy="2.18921549738468E-07" iyz="2.47540745279836E-09" izz="8.80167643004404E-08"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_1nhotrai.STL"/>
+        </geometry>
+        <material name="caster_light"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.015"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}truc_1nhotrai_joint" type="fixed">
+      <!-- z raised 0.025 m (-1.0138 -> -0.9888) so the caster contact sphere is
+           coplanar with the drive wheels (see truc_1nhophai_joint). -->
+      <origin xyz="0.095 -0.028706 -0.9888" rpy="3.1416 0 3.1416"/>
+      <parent link="${prefix}sw_base_link"/>
+      <child link="${prefix}truc_1nhotrai"/>
+    </joint>
+
+    <link name="${prefix}truc_2nhotrai">
+      <inertial>
+        <origin xyz="-7.89475927187588E-07 -0.000356156554919789 0.00499781489683587" rpy="0 0 0"/>
+        <mass value="0.00292411380947459"/>
+        <inertia
+          ixx="1.0132306270162E-07" ixy="1.41987547894081E-11" ixz="1.45626993098313E-11"
+          iyy="1.01411643352959E-07" iyz="-4.0873962001339E-09" izz="1.53859076086597E-07"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://bringup/meshes/truc_2nhotrai.STL"/>
+        </geometry>
+        <material name="caster_light"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.02"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}truc_2nhotrai_joint" type="fixed">
+      <origin xyz="0 0 0.03" rpy="3.1416 -1.5708 0"/>
+      <parent link="${prefix}truc_1nhotrai"/>
+      <child link="${prefix}truc_2nhotrai"/>
+    </joint>
+
+  </xacro:macro>
+</robot>

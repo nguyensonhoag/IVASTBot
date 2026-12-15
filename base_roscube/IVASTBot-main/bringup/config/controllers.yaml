@@ -1,0 +1,68 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz — read()/write() cycle rate
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    drivetrain_controller:
+      type: diff_drive_controller/DiffDriveController
+
+drivetrain_controller:
+  ros__parameters:
+    left_wheel_names: ["left_wheel_joint"]
+    right_wheel_names: ["right_wheel_joint"]
+
+    # Real hardware measurements (đo lại 14/5/2025)
+    wheel_separation: 0.365     # (outer 40cm + inner 33cm) / 2 = 36.5cm
+    wheel_radius: 0.060         # Bán kính bánh xe 6cm (đường kính 12cm)
+
+    # Calib 11/6/2026 (lidar cross-check, src/docs/eval_results_odometry_2026-06-11.md):
+    # odom góc đọc thừa +2.5% so với 5 vòng xoay thực đo bằng scan đầu/cuối
+    # → track hiệu dụng ≈ 0.365 × 1.028 ≈ 0.375m (bánh dày 62.5mm, tâm tiếp
+    # xúc lệch ra ngoài khi xoay trượt; PHẢI calib lại nếu thay bánh/đổi sàn).
+    # Hệ số gộp cả phần bù radius_multiplier bên dưới (2 tham số phụ thuộc nhau).
+    wheel_separation_multiplier: 1.028
+    # Calib 11/6/2026: đi thẳng ~4.0m (lidar đo 3.99–4.05m), odom 3.60–3.63m
+    # → odom hụt ×0.9022 → 1.012 / 0.9022 = 1.122. Nghi gốc rễ ở gear_ratio/
+    # encoder_ppr trong ids830.ros2_control.xacro (counts/vòng thực ≈ 252600
+    # thay vì 280000) — nếu chốt được bằng bài xoay tay 10 vòng thì sửa ở đó
+    # và đưa multiplier về ≈ 1.0.
+    left_wheel_radius_multiplier: 1.122
+    right_wheel_radius_multiplier: 1.122
+
+    publish_rate: 100.0          # Odometry publish rate (Hz)
+    odom_frame_id: odom
+    base_frame_id: base_link
+
+    pose_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+
+    open_loop: false            # Use encoder feedback
+    # Tích phân odom từ VỊ TRÍ encoder (chính xác tuyệt đối theo xung),
+    # không dùng vận tốc — vận tốc chỉ cập nhật 50Hz và bị giữ stale khi
+    # rớt frame CAN, gây trôi odom cộng dồn khi controller tích phân 100Hz.
+    position_feedback: true
+    enable_odom_tf: true        # Publish odom -> base_footprint TF
+
+    cmd_vel_timeout: 0.5        # Stop if no cmd_vel for 0.5s
+    use_stamped_vel: false      # Accept Twist (not TwistStamped)
+
+    # Velocity limits
+    # Giới hạn thực tế cho robot lễ tân trong nhà. Giá trị cũ (15 m/s,
+    # 20 rad/s) không giới hạn gì cả → cmd_vel giật mạnh gây trượt bánh,
+    # encoder không thấy được phần trượt này → odom trôi.
+    linear.x.has_velocity_limits: true
+    linear.x.has_acceleration_limits: true
+    # Trần vật lý: 3000 RPM motor / gear 28 → ~0.68 m/s tại bánh
+    linear.x.max_velocity: 0.65
+    linear.x.min_velocity: -0.65
+    linear.x.max_acceleration: 0.8
+    linear.x.min_acceleration: -1.2
+
+    angular.z.has_velocity_limits: true
+    angular.z.has_acceleration_limits: true
+    angular.z.max_velocity: 1.5
+    angular.z.min_velocity: -1.5
+    angular.z.max_acceleration: 1.5
+    angular.z.min_acceleration: -2.0

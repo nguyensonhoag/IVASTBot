@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<!--
+  IvastBot main URDF description (v2 — full upper body).
+
+  Robot layout (CAD "GHEP ROBOT" / export urdf2):
+    - 2 bánh chủ động phía SAU (left/right_wheel)
+    - 2 bánh caster phía TRƯỚC
+    - Thân trên gồm 2 cánh tay + đầu (fixed joints, decorative)
+    - LiDAR RPLidar A2M8 mount phía trước
+
+  ROS frame (REP-103):
+    +X = TIẾN, +Y = TRÁI, +Z = LÊN
+    base_link đặt tại GIỮA hai bánh chủ động, ngang trục bánh xe.
+
+  Phần thân dưới (đo thực 14/5/2025):
+    wheel_separation = 0.365 m
+    wheel_radius     = 0.085 m (cylinder visual theo CAD)
+    wheel_length     = 0.040 m (độ dày bánh, fit khe trên base)
+    base_footprint   = base_link - 0.085 m (mặt đất)
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ivastbot">
+    <xacro:include filename="$(find bringup)/urdf/robot_description.urdf.xacro" />
+
+    <!-- Instantiate robot -->
+    <xacro:robot prefix="" />
+
+    <!-- Base Footprint (mặt đất, dưới base_link 1 wheel_radius = 0.085) -->
+    <link name="base_footprint" />
+    <joint name="base_joint" type="fixed">
+        <parent link="base_link" />
+        <child link="base_footprint" />
+        <origin xyz="0 0 -0.085" rpy="0 0 0"/>
+    </joint>
+
+    <!-- Laser Frame (RPLidar A2M8 — giữ vị trí cũ, x=0.212, z=0.106 so với base_link) -->
+    <link name="laser">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.2"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.035" length="0.04"/>
+        </geometry>
+        <material name="lidar_blue">
+          <color rgba="0.2 0.2 0.8 0.8"/>
+        </material>
+      </visual>
+    </link>
+
+    <joint name="lidar_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="laser"/>
+        <!-- y=-0.0187 = bám theo sw_base_joint Y mới (body đã dịch -0.045 m
+             sang ROS -Y) để lidar nằm chính giữa thân;
+             x=0.235  = đẩy ra sát mép niche của thân;
+             z=0.09   = hạ nhẹ so với 0.106 ban đầu, vẫn trong phần thân trên -->
+        <origin xyz="0.235 -0.0187 0.09" rpy="0 0 3.14159"/>
+    </joint>
+
+    <!-- IMU Link -->
+    <link name="imu_link" />
+    <joint name="imu_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="imu_link"/>
+        <origin xyz="0 0 0.067" rpy="0 0 0"/>
+    </joint>
+
+    <!-- ros2_control: IDS830 servo hardware interface -->
+    <xacro:include filename="$(find bringup)/urdf/ids830.ros2_control.xacro" />
+    <xacro:ids830_ros2_control
+        name="ids830_drivetrain" prefix=""
+        can_channel="/dev/ttyACM0" left_id="4" right_id="2" />
+
+</robot>

@@ -1,0 +1,16 @@
+[Unit]
+Description=Robot AI server (STT/LLM/TTS API on :8000)
+After=network-online.target ollama.service
+Wants=ollama.service
+
+[Service]
+User=iop
+WorkingDirectory=/home/iop/ai/robot
+Environment=HOME=/home/iop
+Environment=PATH=/home/iop/ai/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/iop/ai/bin/uvicorn ai_server:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,75 @@
+% Nav2 architecture flowchart (redraw of images/Nav2.png, crisp vector version)
+% Compile with: pdflatex nav2_architecture.tex   (run from docs/thesis/)
+% Then export the PDF to PNG (pdftoppm -png -r 300 ...).
+\documentclass[border=12pt]{standalone}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=3mm]},
+    proc/.style={rectangle, rounded corners=2pt, draw=blue!70, fill=blue!7,
+               very thick, align=center, inner sep=5pt, text width=30mm,
+               minimum height=16mm, font=\sffamily\small},
+    cost/.style={rectangle, rounded corners=2pt, draw=orange!75!black, fill=orange!12,
+               thick, align=center, inner sep=5pt, text width=28mm,
+               minimum height=11mm, font=\sffamily\small},
+    recov/.style={rectangle, rounded corners=2pt, draw=blue!70, fill=blue!7,
+               very thick, align=center, inner sep=5pt, text width=28mm,
+               minimum height=34mm, font=\sffamily\small},
+    hw/.style={rectangle, rounded corners=2pt, draw=brown!70!black, fill=brown!8,
+               very thick, align=center, inner sep=5pt, text width=36mm,
+               minimum height=14mm, font=\sffamily\small},
+    inlab/.style={font=\sffamily\small, anchor=east},
+    green/.style={-{Stealth[length=3mm]}, very thick, draw=green!50!black},
+    red/.style={-{Stealth[length=3mm]}, very thick, draw=red!60!black},
+    conn/.style={thick, draw=black!45}
+]
+
+% ===================== NAV2 INTERNAL NODES =====================
+\node[cost] (gcost)      at (2.6, 1.8)  {Global costmap};
+\node[cost] (lcost)      at (2.6,-1.8)  {Local costmap};
+\node[proc] (planner)    at (6.8, 1.8)  {\textbf{Planner Server}\\(global planner)};
+\node[proc] (controller) at (6.8,-1.8)  {\textbf{Controller}\\(local planner)};
+\node[recov](recovery)   at (11.2, 0)   {\textbf{Recovery}\\\textbf{Behavior}};
+
+% ===================== NAV2 CONTAINER =====================
+\begin{scope}[on background layer]
+  \node[draw=black!55, dashed, thick, rounded corners=3pt,
+        fit=(gcost)(lcost)(planner)(controller)(recovery),
+        inner sep=13pt] (nav2box) {};
+\end{scope}
+\node[anchor=north west, font=\sffamily\bfseries\small, black!60]
+      at ([xshift=4pt, yshift=-3pt]nav2box.north west) {Nav2};
+
+% ===================== EXTERNAL NODES =====================
+\node[font=\sffamily\small] (posegoal) at (6.8, 4.6) {Pose Goal};
+\node[hw] (robothw) at (6.8,-5.2) {Robot HW Controller};
+
+% inputs (left)
+\node[inlab] (tf)     at (-3.8, 1.0) {TF};
+\node[inlab] (map)    at (-3.8, 0.0) {Map};
+\node[inlab] (sensor) at (-3.8,-1.0) {Sensor Data};
+
+% ===================== FLOW =====================
+% goal in, controller out
+\draw[red] (posegoal) -- (planner.north);
+\draw[red] (planner)  -- (controller);
+\draw[red] (controller.south) -- (robothw.north);
+
+% costmaps feed the planners
+\draw[conn] (gcost.east) -- (planner.west);
+\draw[conn] (lcost.east) -- (controller.west);
+
+% recovery behavior linked to both planners
+\draw[conn] (planner.east)    -- (recovery.north west);
+\draw[conn] (controller.east) -- (recovery.south west);
+
+% external inputs into Nav2
+\draw[green] (tf.east)     -- ([yshift=8mm]nav2box.west);
+\draw[green] (map.east)    -- (nav2box.west);
+\draw[green] (sensor.east) -- ([yshift=-8mm]nav2box.west);
+
+\end{tikzpicture}
+\end{document}

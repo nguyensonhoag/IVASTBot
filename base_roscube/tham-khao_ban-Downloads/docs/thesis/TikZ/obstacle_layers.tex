@@ -1,0 +1,43 @@
+% Obstacle-layer annotation over the robot's live costmap
+% Compile with: pdflatex obstacle_layers.tex   (run from docs/thesis/TikZ/)
+% Then export the PDF to PNG (pdftoppm -png -r 300 ...).
+%
+% Background = ../images/obstacle_layers_robot.png (431x283).
+% Circles the two obstacles in front of the robot and labels them "Obstacle Layers".
+\documentclass[border=10pt]{standalone}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc}
+
+\newcommand{\IW}{9.0}            % image width  (cm)
+\newcommand{\IH}{5.9095}         % image height = 9.0 * 283/431
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.4mm]},
+    font=\sffamily,
+    ring/.style={draw=red!85!black, line width=1.6pt},
+    lead/.style={draw=red!85!black, line width=1pt}
+]
+
+% ===================== BACKGROUND COSTMAP IMAGE =====================
+\node[anchor=south west, inner sep=0, draw=black!40, line width=0.4pt] (img) at (0,0)
+      {\includegraphics[width=\IW cm]{../images/obstacle_layers_robot.png}};
+
+% helper: normalized (x from left, y from TOP) -> px(xf)=xf*IW, py(yf)=(1-yf)*IH
+% ---- the two obstacles in front of the robot ----
+\coordinate (obsL) at ({0.37*\IW},  {(1-0.50)*\IH});   % left circular obstacle
+\coordinate (obsR) at ({0.575*\IW}, {(1-0.49)*\IH});   % right circular obstacle
+
+% ===================== HIGHLIGHT CIRCLES =====================
+\draw[ring] (obsL) ellipse [x radius=0.78cm, y radius=0.72cm];
+\draw[ring] (obsR) ellipse [x radius=0.78cm, y radius=0.72cm];
+
+% ===================== LABEL =====================
+\node[font=\sffamily\bfseries, red!85!black, anchor=south] (lab) at ({0.49*\IW}, {\IH+0.75})
+      {Obstacle Layers};
+\draw[lead] (lab.south) -- ([yshift=0.72cm]obsL);
+\draw[lead] (lab.south) -- ([yshift=0.72cm]obsR);
+
+\end{tikzpicture}
+\end{document}

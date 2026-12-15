@@ -1,0 +1,11 @@
+[Unit]
+Description=Tự reset cổng LAN end0 (Jetson <-> ROSCUBE) khi bị kẹt mất link
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/local/sbin/end0-watchdog.sh end0
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

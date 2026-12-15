@@ -1,0 +1,91 @@
+# ==== Model & thông số suy luận – chỉnh ở MỘT chỗ ====
+# Quy tắc: models.yaml = dùng model nào, chạy thế nào (tên model, temperature, số token, timeout...).
+#          guard.yaml  = chính sách (được phép gì, dài bao nhiêu ký tự, rate limit, regex chặn, câu soạn sẵn).
+# Ưu tiên: biến môi trường (OLLAMA_URL, LLM_MODEL, EMBED_MODEL) > file này > mặc định trong models.py.
+# Áp dụng thay đổi:
+#   - Các mục Ollama (llm/chat/classifier/extract/joke/fun/embedding): `curl -X POST localhost:8000/reload`
+#     (model mới sẽ được nạp ở lần gọi đầu, chậm 10–60 s; đổi embedding.model -> tự đánh chỉ mục lại RAG).
+#   - stt / tts / vision: `sudo systemctl restart robot-ai` (và robot-vision) vì nạp lúc khởi động.
+# Xem model đã tải: `ollama list`  ·  tải thêm: `ollama pull qwen3:4b`  ·  đo tốc độ: `aibench -m qwen3:4b "xin chào"`
+
+ollama:
+  url: http://127.0.0.1:11434
+
+llm:
+  model: qwen3:4b-instruct-2507-q4_K_M   # LLM chính (Qwen3-4B-Instruct-2507, KHÔNG suy nghĩ -> TTFT thấp). Chất lượng hơn: qwen3:8b (chậm ~1.5x).
+                                         # LƯU Ý: tag "qwen3:4b" là bản Thinking-2507, luôn "suy nghĩ" dài -> không dùng cho robot.
+  parallel_slots: 3           # = OLLAMA_NUM_PARALLEL trong ollama override; dùng để làm nóng KV cache mọi slot lúc khởi động
+
+# Trả lời khách (nhãn A/B): prompt lễ tân + knowledge + RAG
+chat:
+  model: null                 # null = dùng llm.model
+  temperature: 0.15          # 0.3 trước 6/10/2026; thấp hơn -> trả lời sự thật ít dao động
+  repeat_penalty: 1.1
+  max_tokens: 90              # ~2 câu (~40 từ); 130 trước đây hay chạm trần -> LLM mất 5 s/câu. Chữ: guard.yaml max_output_chars
+  timeout_sec: 60
+
+# Bộ phân loại A/B/C/D/E (1 chữ cái). Model RIÊNG, nhỏ (~50 ms) để không đụng KV cache của LLM chính.
+# Đo 18/9/2026 trên 41 câu test: qwen3:1.7b 39/41 @51 ms; qwen3:0.6b 31/41 @35 ms (kém); qwen3:8b 41/41 @200 ms.
+classifier:
+  model: qwen3:1.7b
+  temperature: 0
+  max_tokens: 3
+  timeout_sec: 30
+
+# Trích xuất tên / mục đích / ý định (chạy nền, không chặn trả lời). Model riêng để không đụng cache LLM chính.
+extract:
+  model: qwen3:1.7b
+  temperature: 0
+  max_tokens: 60
+  timeout_sec: 30
+
+# Chuyện cười LLM sáng tác
+joke:
+  model: null
+  temperature: 0.9
+  top_p: 0.95
+  repeat_penalty: 1.15
+  max_tokens: 110
+  timeout_sec: 60
+
+# Chế độ trình diễn (nhãn E)
+fun:
+  model: null
+  temperature: 0.7
+  repeat_penalty: 1.1
+  max_tokens: 120
+  timeout_sec: 60
+
+# Embedding cho RAG (~/ai/knowledge). Đổi model -> .index.json tự làm lại
+embedding:
+  model: bge-m3
+  timeout_sec: 300
+
+# STT (transformers pipeline, GPU)
+stt:
+  model: openai/whisper-large-v3-turbo   # nhỏ hơn: openai/whisper-medium / openai/whisper-small
+  dtype: float16
+  device: cuda
+  language: auto          # auto = tự nhận tiếng (khách nói tiếng Anh vẫn ra tiếng Anh). Ép 1 thứ tiếng: vi
+  languages: [vi, en]     # auto chỉ chọn trong danh sách này (không bao giờ nhận nhầm sang tiếng Trung, Thái...)
+
+# TTS. engine:
+#   vieneu = VieNeu-TTS v3 Turbo 48 kHz (robot-tts.service, venv riêng ~/ai/venvs-vieneu).
+#            Đọc thẳng được cả tiếng Việt lẫn tiếng Anh trong một câu, rõ hơn Piper rất nhiều
+#            (đo bằng Whisper nghe lại: WER 3,3 % so với 27,7 %), đổi lại mảnh tiếng đầu ~370 ms thay vì ~150 ms
+#            và chiếm ~8 lõi CPU trong lúc đọc. Dịch vụ chết -> tự quay về Piper.
+#   piper  = nhanh nhất, nhẹ nhất; từ tiếng Anh phải phiên âm trong pronounce.yaml.
+tts:
+  engine: piper                 # ĐANG DÙNG Piper (giọng vais1000 + pronounce.yaml) — nhanh, nhẹ, đã chỉnh cho mượt.
+                                # Đổi thành "vieneu" nếu muốn thử lại VieNeu-TTS v3 Turbo (phải bật: sudo systemctl start robot-tts)
+  vieneu_url: http://127.0.0.1:8002
+  vieneu_voice: Ngọc Huyền      # `curl localhost:8002/voices` để xem 25 giọng (Nam/Nữ, Bắc/Trung/Nam)
+  voice: ~/ai/models/piper/vi_VN-vais1000-medium.onnx
+  voice_en: ~/ai/models/piper/en_US-amy-medium.onnx      # bỏ trống -> đọc mọi thứ bằng giọng Việt
+  sample_rate: 22050
+
+# Nhận diện mặt (InsightFace, CPU onnxruntime)
+vision:
+  pack: buffalo_s             # buffalo_l chính xác hơn, chậm hơn ~3x trên CPU
+  det_size: 416
+  ctx_id: -1                  # -1 = CPU

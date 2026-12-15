@@ -1,0 +1,107 @@
+% Differential-drive kinematics diagram for iVASTBot (Figure for Section X.1)
+% Compile with: pdflatex diff_drive_kinematics.tex
+% Then export the PDF to PNG/JPG yourself.
+%
+% Symbols match the chapter text:
+%   (x,y) base origin, theta heading, (v,omega) body twist,
+%   b wheel separation (track), r drive-wheel radius,
+%   v_L / v_R wheel contact speeds.
+\documentclass[border=10pt]{standalone}
+
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc, positioning}
+
+\begin{document}
+\def\th{22}                          % heading angle theta (degrees), for the drawing
+\begin{tikzpicture}[
+    >={Stealth[length=2.8mm]},
+    font=\small,
+    body/.style={fill=blue!8,  draw=black!70, thick},
+    wheel/.style={fill=gray!60, draw=black!75},
+    caster/.style={fill=gray!25, draw=black!60},
+    vvec/.style={->, very thick, draw=black},        % body / wheel linear velocity
+    wvec/.style={->, thick, draw=green!45!black},     % wheel contact speeds
+    rot/.style={->, thick, draw=orange!85!black},     % yaw rate omega
+    lab/.style={inner sep=1.5pt},
+    flab/.style={inner sep=1.5pt, fill=white}         % floating label on a line
+]
+
+% ============================================================
+% ROBOT  --  drawn in its own frame then rotated by theta and shifted
+% ============================================================
+\begin{scope}[shift={(4.4,2.6)}, rotate=\th]
+    % square chassis (heading is +x); drive axle sits in the rear third
+    \draw[body, rounded corners=3pt] (-0.4,-1.0) rectangle (1.6,1.0);
+
+    % two passive front casters
+    \draw[caster] (1.15, 0.62) circle (0.15);
+    \draw[caster] (1.15,-0.62) circle (0.15);
+    \coordinate (cR) at (1.15,-0.62);
+
+    % two rear drive wheels (footprints, long axis = rolling direction)
+    \draw[wheel] (-0.45,0.99)  rectangle (0.45,1.25);
+    \draw[wheel] (-0.45,-1.25) rectangle (0.45,-0.99);
+
+    % short dashed drive axle through the two wheels
+    \draw[dashed, gray!55] (0,-1.35) -- (0,1.35);
+
+    % base origin = midpoint of the drive axle
+    \fill (0,0) circle (2.2pt);
+    \coordinate (O) at (0,0);
+
+    % heading / forward velocity v
+    \coordinate (Vtip) at (3.2,0);
+    \draw[vvec] (O) -- (Vtip);
+
+    % per-wheel contact speeds v_L, v_R
+    \draw[wvec] (0.55, 1.12) -- (1.75, 1.12) node[right, lab]{$v_L$};
+    \draw[wvec] (0.55,-1.12) -- (1.75,-1.12) node[right, lab]{$v_R$};
+
+    % yaw rate omega (small curl in the clear interior between v and the axle)
+    \draw[rot] (20:0.62) arc[start angle=20, end angle=78, radius=0.62];
+    \node[lab] at (48:0.92) {$\omega$};
+
+    % track (wheel separation) b, dimensioned behind the axle
+    \draw[gray!55] (-0.45, 1.12) -- (-0.8, 1.12);
+    \draw[gray!55] (-0.45,-1.12) -- (-0.8,-1.12);
+    \draw[<->, gray!70] (-0.7, 1.12) -- (-0.7,-1.12);
+    \node[lab] at (-1.05,0) {$b$};
+\end{scope}
+
+% ============================================================
+% POSE ANNOTATIONS
+% ============================================================
+% base-origin position label
+\node[below right=0pt and 2pt, lab] at (O) {$(x,y)$};
+
+% heading angle theta, measured from a horizontal reference at the origin
+\draw[dashed, gray!60] (O) -- ++(2.0,0);
+\draw[->] ($(O)+(0:1.5)$) arc[start angle=0, end angle=\th, radius=1.5];
+\node at ($(O)+(\th/2:1.8)$) {$\theta$};
+\node[above left=-1pt and 0pt, flab] at ($(O)!0.55!(Vtip)$) {$v$};
+
+% caster callout
+\draw[gray!60] (cR) -- ++(0.15,-1.0)
+    node[below, font=\footnotesize, gray!40!black, align=center]{passive\\front casters};
+
+% ============================================================
+% SIDE-VIEW INSET  --  defines the wheel radius r
+% ============================================================
+\begin{scope}[shift={(8.6,0.1)}]
+    \coordinate (wc) at (0,1.15);
+    \draw[wheel] (wc) circle (0.66);
+    \fill (wc) circle (1.6pt);
+    \draw[thick, gray!60!black] (-1.0,0.49) -- (1.15,0.49);          % ground
+    \fill (0,0.49) circle (1.4pt);                                  % contact point
+    \draw[->] (wc) -- (0,0.49) node[midway, right, flab]{$r$};       % radius
+    \draw[->, thick, blue!55!black]                                 % wheel spin
+        ([shift=(155:0.42)]wc) arc[start angle=155, end angle=25, radius=0.42];
+    \node[lab] at ($(wc)+(90:0.92)$) {$\dot\varphi$};
+    \draw[vvec, draw=green!45!black] (wc) -- ++(1.15,0)
+        node[right, lab]{$v=r\,\dot\varphi$};
+    \node[font=\footnotesize, gray!40!black] at (0,-0.1) {drive wheel (side view)};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

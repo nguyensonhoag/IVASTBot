@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IVASTBOT 2.0 – thử bằng điện thoại</title>
+<style>
+  :root{--bg:#0e1116;--card:#171c24;--line:#262d38;--fg:#e8edf4;--dim:#93a1b5;--acc:#3ea6ff;--ok:#39d98a;--warn:#ffb020;--err:#ff6b6b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0 auto;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding:12px 16px calc(24px + env(safe-area-inset-bottom));max-width:720px}
+  h1{font-size:18px;margin:8px 0 2px} .sub{color:var(--dim);font-size:13px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+  #mic{width:100%;height:120px;border:0;border-radius:16px;background:var(--acc);color:#04121f;font-size:20px;font-weight:700;
+       display:flex;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
+  #mic.rec{background:var(--err);color:#fff} #mic.talk{background:var(--ok);color:#04121f}
+  #mic:disabled{background:#33404f;color:#8899aa}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  input[type=text]{flex:1;min-width:150px;background:#0f141b;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font-size:16px}
+  button.s{background:#222a35;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+  .lbl{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .me{color:var(--acc)} .bot{color:var(--ok)} .msg{margin:10px 0;white-space:pre-wrap}
+  .ms{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;margin-top:3px}
+  .hi{color:var(--ok);font-weight:600}
+  #log{max-height:44vh;overflow:auto} #st{font-size:13px;color:var(--dim);min-height:20px}
+  .bad{color:var(--err)}
+  .lvl{height:6px;background:#0f141b;border-radius:3px;overflow:hidden;margin-top:8px}
+  .lvl i{display:block;height:100%;width:0;background:var(--ok);transition:width .06s}
+  label.ck{color:var(--dim);font-size:13px;display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<h1>IVASTBOT 2.0</h1>
+<div class="sub">Mic + loa điện thoại → Jetson · tự dừng khi bạn ngừng nói, robot nói ngay từ mệnh đề đầu</div>
+
+<div class="card">
+  <button id="mic">🎤 Chạm để nói</button>
+  <div class="lvl"><i id="lvl"></i></div>
+  <div id="st" style="margin-top:8px">Đang kiểm tra kết nối…</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <input type="text" id="txt" placeholder="…hoặc gõ câu hỏi" enterkeyhint="send">
+    <button class="s" id="send">Gửi</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="ck"><input type="checkbox" id="auto" checked> nghe tiếp sau khi trả lời</label>
+    <label class="ck"><input type="checkbox" id="jetson"> loa Jetson</label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="ck" style="flex:1;white-space:nowrap">chờ im
+      <input type="range" id="hang" min="300" max="1200" step="50" value="500" style="flex:1">
+      <b id="hangv">500 ms</b></label>
+    <button class="s" id="reset" style="margin-left:auto">Quên phiên</button>
+  </div>
+</div>
+
+<div class="card" id="log"></div>
+
+<script>
+const $=s=>document.querySelector(s), log=$('#log');
+let ac=null, node=null, stream=null, chunks=[], sr=16000;
+let recording=false, busy=false, nextAt=0, tStop=0, firstHeard=0;
+let HANG=500;                                      // im bao nhiêu ms thì coi là nói xong (nhớ theo máy)
+try{ HANG=+localStorage.getItem('hang')||500; }catch(e){}
+
+function line(who,text,ms,cls){
+  const d=document.createElement('div'); d.className='msg';
+  d.innerHTML=`<div class="lbl ${who==='Khách'?'me':'bot'}">${who}</div><span class="${cls||''}">${(text||'').replace(/</g,'&lt;')}</span>`;
+  if(ms) d.innerHTML+=`<div class="ms">${ms}</div>`;
+  log.appendChild(d); log.scrollTop=log.scrollHeight; return d;
+}
+function status(t,bad){ $('#st').innerHTML=t; $('#st').className=bad?'bad':''; }
+function btn(state){
+  const b=$('#mic'); b.className=state==='rec'?'rec':(state==='talk'?'talk':'');
+  b.textContent={idle:'🎤 Chạm để nói',rec:'⏹ Đang nghe… (tự dừng khi bạn im)',busy:'⏳ Đang xử lý…',talk:'🔊 Robot đang nói'}[state];
+  b.disabled = state==='busy';
+}
+
+/* WAV ghép trong JS: MediaRecorder trên iOS ra m4a/webm, server không đọc được */
+function wav(buf,rate){
+  const n=buf.length, b=new ArrayBuffer(44+n*2), v=new DataView(b);
+  const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  s(0,'RIFF'); v.setUint32(4,36+n*2,true); s(8,'WAVEfmt '); v.setUint32(16,16,true);
+  v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true); v.setUint32(28,rate*2,true);
+  v.setUint16(32,2,true); v.setUint16(34,16,true); s(36,'data'); v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,buf[i])); v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true);}
+  return new Blob([b],{type:'audio/wav'});
+}
+
+async function audioCtx(){
+  if(!ac){
+    try{ ac=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000}); }   // gửi 16k: nhẹ hơn 3 lần
+    catch(e){ ac=new (window.AudioContext||window.webkitAudioContext)(); }
+  }
+  await ac.resume(); return ac;
+}
+
+async function startRec(){
+  if(!navigator.mediaDevices?.getUserMedia){ status('Trình duyệt không cho dùng mic — phải mở bằng <b>https://</b> (Nâng cao → Tiếp tục).',1); return; }
+  try{
+    await audioCtx();
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    sr=ac.sampleRate; chunks=[];
+    const src=ac.createMediaStreamSource(stream);
+    node=ac.createScriptProcessor(2048,1,1);
+    let spoke=false, lastVoice=performance.now(), t0=performance.now(), floor=0.012;
+    node.onaudioprocess=e=>{
+      if(!recording) return;
+      const d=e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
+      let sum=0; for(let i=0;i<d.length;i++) sum+=d[i]*d[i];
+      const rms=Math.sqrt(sum/d.length), now=performance.now();
+      $('#lvl').style.width=Math.min(100,rms*600)+'%';
+      if(rms>floor){ if(!spoke){spoke=true; status('Nghe rồi, nói tiếp…');} lastVoice=now; }
+      // tự dừng: im HANG ms sau khi đã nói (mặc định 500, chỉnh bằng thanh trượt) / 4 s mà chưa nói gì / quá 12 s
+      if((spoke && now-lastVoice>HANG) || (!spoke && now-t0>4000) || now-t0>12000) stopRec(spoke);
+    };
+    src.connect(node); node.connect(ac.destination);
+    recording=true; btn('rec'); status('Nói đi…');
+  }catch(e){ status('Không mở được mic: '+e.message,1); }
+}
+
+function stopRec(spoke=true){
+  if(!recording) return;
+  recording=false; tStop=performance.now(); $('#lvl').style.width=0;
+  try{ node.disconnect(); stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  let n=0; chunks.forEach(c=>n+=c.length); const all=new Float32Array(n); let o=0; chunks.forEach(c=>{all.set(c,o);o+=c.length});
+  if(!spoke || n<sr*0.3){ btn('idle'); status('Không nghe thấy gì — chạm rồi nói nhé.'); return; }
+  converse(wav(all,sr));
+}
+
+/* ---- phát nối tiếp: câu nào về trước phát trước ---- */
+let playing=0, streamDone=false;
+async function play(b64){
+  const bin=atob(b64), u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  const a=await ac.decodeAudioData(u.buffer);
+  const s=ac.createBufferSource(); s.buffer=a; s.connect(ac.destination);
+  nextAt=Math.max(ac.currentTime+0.02, nextAt);
+  if(!firstHeard){ firstHeard=Math.round(performance.now()-tStop+(nextAt-ac.currentTime)*1000); }
+  s.start(nextAt); nextAt+=a.duration; playing++;
+  btn('talk');
+  s.onended=()=>{ if(--playing===0 && streamDone){ btn('idle'); status('Sẵn sàng.');
+      if($('#auto').checked && !busy) setTimeout(()=>{ if(!recording && !busy) startRec(); }, 250); } };
+}
+
+async function converse(blob){
+  busy=true; btn('busy'); status('Đang nhận dạng…');
+  nextAt=0; firstHeard=0; playing=0; streamDone=false;
+  await audioCtx();
+  try{
+    const r=await fetch('/api/converse?session=phone',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob});
+    if(!r.ok) throw new Error((await r.text()).slice(0,120));
+    const rd=r.body.getReader(), dec=new TextDecoder(); let buf='';
+    for(;;){
+      const {value,done}=await rd.read(); if(done) break;
+      buf+=dec.decode(value,{stream:true});
+      let i;
+      while((i=buf.indexOf('\n'))>=0){
+        const l=buf.slice(0,i).trim(); buf=buf.slice(i+1); if(!l) continue;
+        const d=JSON.parse(l);
+        if(d.type==='stt'){ line('Khách', d.text, `STT ${d.ms} ms`); status('Đang trả lời…'); }
+        else if(d.type==='say'){ line('Robot', d.text); await play(d.audio); }
+        else if(d.type==='done'){
+          streamDone=true;
+          if(d.empty){ btn('idle'); status('Không nghe rõ — thử lại nhé.'); busy=false; return; }
+          const t=d.timings||{};
+          const ms=[`<span class="hi">dừng nói → nghe tiếng: ${firstHeard} ms</span>`, `STT ${d.ms.stt} ms`,
+                    t.ttft_ms?`TTFT ${t.ttft_ms} ms`:'', t.gen_tok?`${t.gen_tok} token`:'',
+                    t.gen_tps?`${t.gen_tps} tok/s`:'', `nhãn ${d.category||'?'}`].filter(Boolean).join(' · ');
+          log.lastChild.querySelector('.ms')?.remove();
+          log.lastChild.insertAdjacentHTML('beforeend', `<div class="ms">${ms}</div>`);
+        }
+      }
+    }
+    if(!playing){ btn('idle'); status('Sẵn sàng.'); }
+  }catch(e){ status('Lỗi: '+e.message,1); btn('idle'); }
+  finally{ busy=false; }
+}
+
+$('#hang').value=HANG; $('#hangv').textContent=HANG+' ms';
+$('#hang').oninput=e=>{ HANG=+e.target.value; $('#hangv').textContent=HANG+' ms'; try{localStorage.setItem('hang',HANG);}catch(_){} };
+$('#mic').onclick=()=>{ if(busy) return; recording?stopRec(true):startRec(); };
+$('#send').onclick=async()=>{
+  const t=$('#txt').value.trim(); if(!t||busy) return; $('#txt').value=''; busy=true; btn('busy');
+  await audioCtx(); nextAt=0; firstHeard=0; playing=0; streamDone=false; tStop=performance.now();
+  line('Khách', t);
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({text:t,session:'phone',jetson:$('#jetson').checked})});
+    const j=await r.json(); const tm=j.timings||{};
+    line('Robot', j.reply, [`LLM ${tm.llm_ms||'?'} ms`, tm.gen_tok?`${tm.gen_tok} token`:'', `nhãn ${j.category}`].filter(Boolean).join(' · '));
+    streamDone=true; if(j.audio) await play(j.audio); else { btn('idle'); status('Đã phát ở loa Jetson.'); }
+  }catch(e){ status('Lỗi: '+e.message,1); btn('idle'); }
+  finally{ busy=false; }
+};
+$('#txt').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#send').click(); });
+$('#reset').onclick=async()=>{ await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"session":"phone"}'});
+  log.innerHTML=''; status('Đã xoá trí nhớ phiên.'); };
+
+fetch('/api/health').then(r=>r.json()).then(h=>{
+  status(h.ok ? `Sẵn sàng · ${h.llm} · ${h.warm?'sẵn sàng trả lời':'đang làm nóng (~1 phút)'}`
+              : 'Robot AI chưa chạy: '+(h.error||''), !h.ok);
+}).catch(e=>status('Không gọi được robot-ai: '+e.message,1));
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>conversation_workers</name>
+  <version>0.1.0</version>
+  <description>Worker nodes (STT, TTS) for the iVASTBot conversation pipeline</description>
+  <maintainer email="ngomanhduy098@gmail.com">iVASTBot</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>audio_common_msgs</exec_depend>
+  <exec_depend>conversation_msgs</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>blink500_ros</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

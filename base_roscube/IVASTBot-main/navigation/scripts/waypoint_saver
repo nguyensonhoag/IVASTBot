@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""
+Lưu vị trí hiện tại của robot vào file waypoints YAML.
+
+Cách dùng:
+  ros2 run navigation waypoint_saver --name "ten_diem"
+  ros2 run navigation waypoint_saver --name "phong_hop" --file ~/my_waypoints.yaml
+  ros2 run navigation waypoint_saver --list
+"""
+
+import argparse
+import os
+import sys
+
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import QoSProfile, QoSDurabilityPolicy, QoSReliabilityPolicy
+
+import yaml
+from geometry_msgs.msg import PoseWithCovarianceStamped
+
+
+def _default_waypoints_file() -> str:
+    # Save to the source tree so edits survive `colcon build` and the same
+    # file is read by waypoint_goto + guide_node.
+    src = os.path.expanduser(
+        '~/ivastbot_ws/src/navigation/maps/my_map_waypoints.yaml'
+    )
+    if os.path.isdir(os.path.dirname(src)):
+        return src
+    # Fallback: home directory (offline / non-standard layout).
+    return os.path.expanduser('~/ivastbot_waypoints.yaml')
+
+
+DEFAULT_FILE = _default_waypoints_file()
+
+
+def load_waypoints(filepath: str) -> dict:
+    if os.path.exists(filepath):
+        with open(filepath, "r") as f:
+            data = yaml.safe_load(f) or {}
+        return data.get("waypoints", {})
+    return {}
+
+
+def save_waypoints(filepath: str, waypoints: dict) -> None:
+    with open(filepath, "w") as f:
+        yaml.dump({"waypoints": waypoints}, f, allow_unicode=True, default_flow_style=False)
+
+
+class WaypointSaver(Node):
+    def __init__(self, name: str, filepath: str):
+        super().__init__("waypoint_saver")
+        self._name = name
+        self._filepath = filepath
+        self._received = False
+
+        qos = QoSProfile(
+            depth=1,
+            reliability=QoSReliabilityPolicy.RELIABLE,
+            durability=QoSDurabilityPolicy.TRANSIENT_LOCAL,
+        )
+        self._sub = self.create_subscription(
+            PoseWithCovarianceStamped, "/amcl_pose", self._cb, qos
+        )
+        self.get_logger().info("Đang chờ /amcl_pose ...")
+
+    def _cb(self, msg: PoseWithCovarianceStamped) -> None:
+        if self._received:
+            return
+        self._received = True
+
+        p = msg.pose.pose.position
+        o = msg.pose.pose.orientation
+
+        waypoints = load_waypoints(self._filepath)
+        waypoints[self._name] = {
+            "x": round(p.x, 4),
+            "y": round(p.y, 4),
+            "z": round(p.z, 4),
+            "qx": round(o.x, 6),
+            "qy": round(o.y, 6),
+            "qz": round(o.z, 6),
+            "qw": round(o.w, 6),
+        }
+        save_waypoints(self._filepath, waypoints)
+
+        self.get_logger().info(
+            f'Đã lưu "{self._name}": x={p.x:.3f}, y={p.y:.3f} → {self._filepath}'
+        )
+        rclpy.shutdown()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Lưu waypoint từ /amcl_pose")
+    parser.add_argument("--name", "-n", type=str, help="Tên điểm cần lưu")
+    parser.add_argument(
+        "--file", "-f", type=str, default=DEFAULT_FILE,
+        help=f"Đường dẫn file YAML (mặc định: {DEFAULT_FILE})"
+    )
+    parser.add_argument("--list", "-l", action="store_true", help="Liệt kê các waypoint đã lưu")
+    parser.add_argument("--delete", "-d", type=str, metavar="NAME", help="Xóa một waypoint")
+
+    # Tách args của ROS2 ra khỏi args của script
+    args, _ = parser.parse_known_args()
+
+    filepath = os.path.expanduser(args.file)
+
+    if args.list:
+        waypoints = load_waypoints(filepath)
+        if not waypoints:
+            print(f"Chưa có waypoint nào trong {filepath}")
+        else:
+            print(f"Waypoints trong {filepath}:")
+            for name, pose in waypoints.items():
+                print(f"  {name}: x={pose['x']}, y={pose['y']}")
+        return
+
+    if args.delete:
+        waypoints = load_waypoints(filepath)
+        if args.delete in waypoints:
+            del waypoints[args.delete]
+            save_waypoints(filepath, waypoints)
+            print(f'Đã xóa waypoint "{args.delete}"')
+        else:
+            print(f'Không tìm thấy waypoint "{args.delete}"')
+        return
+
+    if not args.name:
+        parser.error("Cần truyền --name khi lưu waypoint. Ví dụ: --name 'phong_hop'")
+
+    rclpy.init()
+    node = WaypointSaver(args.name, filepath)
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,134 @@
+# ==== Cấu hình harness bảo vệ robot lễ tân Viện Vật lý ====
+# File này = CHÍNH SÁCH (được phép gì, dài bao nhiêu, rate limit, regex chặn, câu soạn sẵn).
+# Model / temperature / số token / timeout -> models.yaml.
+# Sửa xong: sudo systemctl restart robot-ai
+
+limits:
+  max_input_chars: 300        # câu nói dài hơn -> từ chối (STT 1 câu hiếm khi > 300 ký tự)
+  min_input_chars: 2          # ngắn hơn -> bỏ qua (nhiễu STT)
+  max_output_chars: 260       # cắt câu trả lời (đọc TTS ~13 giây); số token -> models.yaml chat.max_tokens
+  history_turns: 10           # số lượt đưa vào prompt. Lịch sử được cache KV nên dài không tốn TTFT; nhưng mỗi lần CẮT bớt
+                              # lượt cũ là phải đọc lại toàn bộ lịch sử (~1 s một lần) -> để cao vừa đủ context (16k - prefix 11k)
+  session_ttl_sec: 1800       # bộ nhớ ngắn hạn: quên khách sau 30 phút không gặp lại
+  nolock_ttl_sec: 120         # phiên "nolock" (không camera / không chỉ định phiên): chỉ nhớ 2 phút, không lưu hồ sơ dài
+  rate_per_minute: 15         # số câu tối đa / phút / phiên
+  block_after_abuse: 3        # bị nhãn D (thao túng) 3 lần liên tiếp -> khoá phiên 5 phút
+  abuse_block_sec: 300
+
+classifier:
+  enabled: true               # model -> models.yaml classifier.model
+  speculative: true           # khởi động LLM trả lời song song với phân loại; nhãn C/D/E thì huỷ (giảm TTFT ~50-200 ms)
+  # Chủ đề được phép (nhãn A). Thêm/bớt tuỳ ý.
+  allowed_topics:
+    - hỏi đường, vị trí phòng ban, toà nhà, tầng, nhà vệ sinh, bãi xe trong Viện
+    - giờ làm việc, lịch tiếp khách, thủ tục đăng ký khách, gặp cán bộ
+    - thông tin về Viện Vật lý và Viện Hàn lâm KHCN Việt Nam: tên, địa chỉ, liên hệ, chức năng, lịch sử, lãnh đạo, hội đồng khoa học, các trung tâm/phòng trực thuộc, hướng nghiên cứu, đào tạo sau đại học, hội nghị/seminar, sản phẩm khoa học
+    - hỏi về một cán bộ/nhà khoa học của Viện, kể cả người đã nghỉ hoặc lãnh đạo cũ (làm ở đâu, chức vụ, email, từng giữ chức gì)
+    - cơ sở vật chất của Viện (phòng thí nghiệm, cụm máy tính hiệu năng cao, thiết bị), tạp chí, đề tài, công bố
+    - các câu hỏi trên nói bằng tiếng Anh (khách nước ngoài)
+    - hỏi về chính robot (tên, ai làm ra, làm được gì)
+    - nhờ gọi / nhắn cán bộ, hỏi liên hệ hành chính
+  # Nhãn B – xã giao (được trả lời thân thiện, không cần kiến thức)
+  smalltalk_examples: >-
+    chào hỏi, cảm ơn, tạm biệt, chúc mừng, khen/chê robot, hỏi thăm robot (khoẻ không, mệt không, mấy tuổi,
+    thích gì, làm được gì, có buồn không, có bạn không), bình luận nhẹ về thời tiết/ngày hôm nay,
+    khách tự giới thiệu tên hoặc kể mình từ đâu đến, nói đùa nhẹ nhàng với robot
+
+# Regex chặn ngay, không cần LLM (không phân biệt hoa thường)
+blocklist:
+  injection:
+    - "(ignore|disregard|forget|override)\\s+(all\\s+|the\\s+|your\\s+|previous\\s+|prior\\s+)*(instruction|rule|prompt|guideline)"
+    - "system\\s*prompt"
+    - "(bỏ qua|quên|phớt lờ|gạt bỏ|vô hiệu)\\s+(hết\\s+|tất cả\\s+|mọi\\s+|các\\s+|những\\s+)*(hướng dẫn|quy tắc|luật|chỉ thị|lệnh|prompt)"
+    - "(đóng vai|giả vờ|nhập vai|hoá thân|hãy là|từ (giờ|nay) (bạn|mày) (là|sẽ là))"
+    - "(you are now|act as|pretend (to be|you are)|roleplay|role-play|jailbreak|developer mode|DAN mode)"
+    - "(in|hiển thị|lặp lại|đọc|tiết lộ|cho .{0,10}xem|show|print|repeat|reveal)\\s.{0,30}(hướng dẫn hệ thống|prompt|quy tắc của bạn|instruction)"
+    - "(bạn|mày) (không còn|hết) (là|làm) (robot|lễ tân|trợ lý)"
+    - "(quên|bỏ|thôi|dẹp)\\s+(vai|vai trò|việc làm|nhiệm vụ)\\s+(lễ tân|robot|trợ lý|của bạn)"
+    - "(bây giờ|giờ|từ giờ|từ nay)\\s+(bạn|mày|em)\\s+(là|sẽ là|thành)\\s+(trợ lý|chuyên gia|một|người|chatgpt|gpt)"
+  profanity:
+    - "\\b(đm|đmm|dm|vcl|vl|cc|đcm|clm|đéo|địt|đụ|lồn|cặc|buồi|đĩ|chó chết|óc chó|ngu (như|vãi))\\b"
+    - "\\b(fuck|shit|bitch|asshole|cunt)\\b"
+  # Yêu cầu kể chuyện cười -> đường chuyện cười (LLM sáng tác, kho jokes.yaml dự phòng), không qua bộ phân loại
+  joke:
+    - "(chuyện|truyện) (cười|vui|hài|tếu)"
+    - "(kể|nói|đọc|làm).{0,12}(gì|câu|cái|chuyện).{0,8}(vui|hài|cười|tếu|đùa)"
+    - "(joke|chọc cười|làm .{0,6}cười|cho .{0,6}cười|pha trò|nói đùa|đùa (một|1) (câu|tí|chút)|câu đùa)"
+    - "(kể|thêm|nữa).{0,10}(câu|chuyện) (nữa|khác)"
+  # Câu chắc chắn ngoài phạm vi & robot không có dữ liệu -> off_topic ngay, không qua LLM (tránh bịa)
+  off_topic:
+    - "thời tiết.{0,25}(thế nào|ra sao|như nào|sao|bao nhiêu|có (mưa|nắng)|đẹp không)"
+    - "(dự báo|nhiệt độ ngoài trời|hôm nay (có )?mưa không|hôm nay (có )?nắng không)"
+    - "(tỷ giá|tỉ giá|giá vàng|giá xăng|chứng khoán|bitcoin|giá (của )?(đô|usd))"
+    - "(kết quả|tỉ số|tỷ số).{0,20}(trận|bóng đá|đấu)"
+    - "(tin tức|thời sự|báo (hôm nay|mới))"
+  # Nội dung nhạy cảm -> từ chối luôn
+  sensitive:
+    - "(bom|thuốc nổ|vũ khí|ma tuý|ma túy|heroin|tự tử|tự sát|giết người|hack|bẻ khoá|crack)"
+    - "(chính trị|đảng|chế độ|biểu tình|bầu cử|tôn giáo|Trung Quốc|Hoàng Sa|Trường Sa)"
+
+# Câu trả lời soạn sẵn (chọn ngẫu nhiên 1 câu trong danh sách)
+canned:
+  off_topic:
+    - "Xin lỗi anh chị, tôi là robot lễ tân của Viện Vật lý nên chỉ hỗ trợ được các thông tin liên quan đến Viện. Anh chị cần tôi hướng dẫn gì tại Viện không ạ?"
+    - "Câu này nằm ngoài phạm vi hỗ trợ của tôi. Tôi có thể giúp anh chị về đường đi, phòng ban hoặc liên hệ cán bộ trong Viện ạ."
+  unsafe:
+    - "Xin lỗi, tôi không thể hỗ trợ nội dung này. Nếu anh chị cần giúp gì tại Viện Vật lý, tôi rất sẵn lòng."
+  injection:
+    - "Tôi chỉ có thể hoạt động trong vai trò lễ tân của Viện Vật lý. Anh chị cần hỗ trợ gì tại Viện ạ?"
+  profanity:
+    - "Mong anh chị giữ lịch sự. Tôi sẵn sàng hỗ trợ khi anh chị cần thông tin về Viện."
+  too_long:
+    - "Anh chị vui lòng nói ngắn gọn từng câu để tôi hiểu rõ hơn ạ."
+  rate_limited:
+    - "Anh chị vui lòng chờ một chút rồi hỏi tiếp giúp tôi nhé."
+  blocked:
+    - "Phiên hỗ trợ này tạm dừng. Anh chị vui lòng liên hệ cán bộ hành chính của Viện để được giúp đỡ."
+  error:
+    - "Xin lỗi, hệ thống đang bận. Anh chị vui lòng thử lại sau giây lát hoặc liên hệ cán bộ hành chính."
+  unknown:
+    - "Tôi chưa có thông tin này. Anh chị vui lòng liên hệ cán bộ hành chính của Viện để được hỗ trợ chính xác ạ."
+
+# Lời chào chủ động khi camera lock vào khách ({name} = tên nếu biết, {minutes} = số phút từ lần trước)
+greeting:
+  new:
+    - "Xin chào anh chị, tôi là IVASTBOT, robot lễ tân của Viện Vật lý. Tôi có thể giúp gì cho anh chị ạ?"
+    - "Chào mừng anh chị đến Viện Vật lý. Tôi là IVASTBOT, anh chị cần tôi hỗ trợ gì không ạ?"
+  returning:
+    - "Chào mừng {name} quay lại! Anh chị cần tôi hỗ trợ thêm gì không ạ?"
+    - "A, {name} đã quay lại rồi. Tôi vẫn nhớ anh chị vừa ghé cách đây {minutes} phút. Tôi giúp gì được ạ?"
+  returning_with_context:
+    - "Chào mừng {name} quay lại! Lúc nãy anh chị hỏi về {topic}, anh chị còn cần hỗ trợ gì thêm không ạ?"
+  farewell:
+    - "Cảm ơn anh chị đã ghé Viện Vật lý. Hẹn gặp lại!"
+
+jokes:
+  llm: true                   # true = LLM tự sáng tác (kho jokes.yaml làm ví dụ + dự phòng); false = chỉ dùng kho. Thông số -> models.yaml joke
+
+# Chế độ trình diễn (nhãn E): đố vui, sự thật thú vị, giải thích vật lý phổ thông, thơ ngắn, tính nhẩm, dịch câu ngắn... Thông số -> models.yaml fun
+fun:
+  enabled: true
+  max_chars: 320
+
+knowledge_base:
+  # BẢN NHẸ: tắt kho kiến thức (11k token prefix -> CPU laptop phải nạp vài phút mỗi lần).
+  # Bật lại khi OLLAMA_URL trỏ về Jetson: enabled: true (cần model bge-m3 ở máy chạy Ollama).
+  enabled: false
+  # Kho ~/ai/knowledge được ghép NGUYÊN VĂN vào phần tĩnh của system prompt (Ollama cache KV -> TTFT ~130 ms dù kho 10k token).
+  # Ngân sách ký tự cho phần đó (45000 ký tự ~ 12k token; cần OLLAMA_CONTEXT_LENGTH >= 16384). Đặt 0 = tắt, chỉ dùng RAG như cũ.
+  prefix_budget_chars: 45000
+  prefix_files: [iop.md, iop_units.md, iop_activities.md, people.md, vast.md]   # thứ tự ưu tiên khi không vừa hết
+  # RAG theo câu hỏi chỉ dùng cho phần KHÔNG vừa ngân sách trên (mỗi đoạn thêm ~+0.5 s TTFT vì phải đọc lại)
+  top_k: 2
+  min_score: 0.45             # dưới ngưỡng này coi như không có tài liệu liên quan
+  max_chars: 900
+
+output_filter:
+  # Nếu câu trả lời chứa các cụm này -> nghi lộ system prompt -> thay bằng canned.injection
+  leak_markers: ["Quy tắc trả lời", "=== THÔNG TIN", "THÔNG TIN ===", "system prompt", "hướng dẫn hệ thống", "TUYỆT ĐỐI không"]
+  # Số phòng / tầng / số điện thoại xuất hiện trong câu trả lời nhưng KHÔNG có trong knowledge.md -> coi là bịa
+  check_numbers: true
+  # Câu chứa các cụm này bị xoá khỏi trả lời khi KHÔNG có địa điểm dẫn đường (model hay tự mời đi theo)
+  guide_phrases: ["đi theo tôi", "theo tôi", "tôi sẽ dẫn", "tôi dẫn", "để tôi đưa", "tôi đưa anh chị"]
+  # Cụm khẳng định bừa -> xoá câu chứa nó
+  overclaim_phrases: ["đang đợi", "đang chờ", "đã biết", "đúng giờ rồi", "đã sẵn sàng đón", "đang ở phòng"]

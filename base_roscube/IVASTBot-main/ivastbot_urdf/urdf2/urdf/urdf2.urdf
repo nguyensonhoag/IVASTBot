@@ -1,0 +1,934 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="urdf2">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="5.22808926742855E-05 0.0926114005903108 -0.636882854577318"
+        rpy="0 0 0" />
+      <mass
+        value="3.47174866547746" />
+      <inertia
+        ixx="0.0946451058968974"
+        ixy="1.01784469618292E-05"
+        ixz="1.88480788977448E-06"
+        iyy="0.0950283299003707"
+        iyz="0.000128631207344965"
+        izz="0.0869417248142998" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.611764705882353 0.874509803921569 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="truc_dau">
+    <inertial>
+      <origin
+        xyz="9.04113569684305E-05 0.00343035044046786 0.00526760378515978"
+        rpy="0 0 0" />
+      <mass
+        value="0.804212206527882" />
+      <inertia
+        ixx="0.00251030396925274"
+        ixy="5.83659907873418E-05"
+        ixz="8.16780758420559E-08"
+        iyy="0.0047222902412182"
+        iyz="3.55236639397484E-06"
+        izz="0.00472847743562154" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_dau.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_dau.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_dau"
+    type="revolute">
+    <origin
+      xyz="0 0.0994149501661131 0.227804237686986"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="truc_dau" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="10"
+      velocity="1" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_1p">
+    <inertial>
+      <origin
+        xyz="-0.000305115136653461 0.00314444443681314 0.039114721377826"
+        rpy="0 0 0" />
+      <mass
+        value="0.332512919034969" />
+      <inertia
+        ixx="0.000171712495399849"
+        ixy="-3.07618938965606E-06"
+        ixz="1.13607626098856E-06"
+        iyy="0.000203116483576506"
+        iyz="-1.17081332580442E-05"
+        izz="0.000131003826206194" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1p.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1p.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_1p"
+    type="continuous">
+    <origin
+      xyz="-0.186969262078591 0.0991700427904828 0.0770049568700307"
+      rpy="3.14159265358979 1.5707963267949 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="truc_1p" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_2p">
+    <inertial>
+      <origin
+        xyz="0.0971770880938122 -0.012545522786995 -0.00810551893098553"
+        rpy="0 0 0" />
+      <mass
+        value="0.322134877786555" />
+      <inertia
+        ixx="0.000219826400767058"
+        ixy="6.51159363308056E-05"
+        ixz="0.000106895840343518"
+        iyy="0.000716765136559059"
+        iyz="-1.3775147669043E-05"
+        izz="0.000725818438302817" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2p.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2p.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_2p"
+    type="continuous">
+    <origin
+      xyz="-0.00482897398149465 0.0497662637762858 0.067000000000438"
+      rpy="-1.5707963267949 0 0.0967302557540854" />
+    <parent
+      link="truc_1p" />
+    <child
+      link="truc_2p" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_3p">
+    <inertial>
+      <origin
+        xyz="-0.000628459830476491 0.0074681837873817 0.062690036116969"
+        rpy="0 0 0" />
+      <mass
+        value="0.167838085452356" />
+      <inertia
+        ixx="9.23943898721375E-05"
+        ixy="4.56607138774844E-07"
+        ixz="1.09707392926679E-06"
+        iyy="8.70046634818593E-05"
+        iyz="-1.30453453495627E-05"
+        izz="7.43231312455758E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_3p.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_3p.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_3p"
+    type="continuous">
+    <origin
+      xyz="0.134868625446504 -0.0173757435247465 -0.0250073933106674"
+      rpy="1.57079632679489 0 1.44264118968187" />
+    <parent
+      link="truc_2p" />
+    <child
+      link="truc_3p" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_4p">
+    <inertial>
+      <origin
+        xyz="0.0257061143893757 -0.00426686053350439 -0.0123969585065738"
+        rpy="0 0 0" />
+      <mass
+        value="0.0252898005716412" />
+      <inertia
+        ixx="1.27713449094562E-05"
+        ixy="9.84784727256883E-07"
+        ixz="5.10551631747531E-06"
+        iyy="1.86899169330855E-05"
+        iyz="-8.27205007043375E-07"
+        izz="1.93061268875036E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_4p.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_4p.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_4p"
+    type="continuous">
+    <origin
+      xyz="-0.0033344652622132 0.0398607780224564 0.0749933624199195"
+      rpy="2.82915281710138 -1.57079631189374 1.96046631249453" />
+    <parent
+      link="truc_3p" />
+    <child
+      link="truc_4p" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_1tr">
+    <inertial>
+      <origin
+        xyz="-0.00315921288713938 -5.2430282337923E-14 0.0391147213775769"
+        rpy="0 0 0" />
+      <mass
+        value="0.332512919034969" />
+      <inertia
+        ixx="0.000203414975715506"
+        ixy="-5.75982404132924E-20"
+        ixz="1.17631226151434E-05"
+        iyy="0.000171414003260849"
+        iyz="1.1622243295606E-19"
+        izz="0.000131003826206194" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1tr.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1tr.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_1tr"
+    type="continuous">
+    <origin
+      xyz="0.186969262078352 0.0991700427904952 0.0770049568700665"
+      rpy="1.5707963267949 0.0746937000657209 1.57079632679491" />
+    <parent
+      link="base_link" />
+    <child
+      link="truc_1tr" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_2tr">
+    <inertial>
+      <origin
+        xyz="-0.096200286020124 -0.0186086421455606 -0.00810551894288451"
+        rpy="0 0 0" />
+      <mass
+        value="0.322134877786555" />
+      <inertia
+        ixx="0.000230010049302898"
+        ixy="-9.59011360510806E-05"
+        ixz="-0.000105813476581297"
+        iyy="0.000706581488023217"
+        iyz="-2.04935001849056E-05"
+        izz="0.00072581843830282" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2tr.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2tr.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_2tr"
+    type="continuous">
+    <origin
+      xyz="-0.0499999999977419 0 0.0669999999976515"
+      rpy="-1.5707963267949 0 1.5707963267949" />
+    <parent
+      link="truc_1tr" />
+    <child
+      link="truc_2tr" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_3tr">
+    <inertial>
+      <origin
+        xyz="-0.00747364035019299 -0.000559848679639874 0.0626900361191523"
+        rpy="0 0 0" />
+      <mass
+        value="0.167838085452356" />
+      <inertia
+        ixx="8.69967318232255E-05"
+        ixy="-4.07035254141255E-07"
+        ixz="1.30548702885787E-05"
+        iyy="9.24023215307712E-05"
+        iyz="9.77224766376709E-07"
+        izz="7.43231312455757E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_3tr.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_3tr.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_3tr"
+    type="continuous">
+    <origin
+      xyz="-0.133501731620262 -0.0258602058625271 -0.0250073933106395"
+      rpy="2.95028176355285 1.5707963267949 0" />
+    <parent
+      link="truc_2tr" />
+    <child
+      link="truc_3tr" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_4tr">
+    <inertial>
+      <origin
+        xyz="-0.0274496249288521 -0.00308147888852733 0.101028297742993"
+        rpy="0 0 0" />
+      <mass
+        value="0.0252898005716412" />
+      <inertia
+        ixx="1.9275777488758E-05"
+        ixy="2.19035420967704E-07"
+        ixz="-5.17109435974076E-06"
+        iyy="1.8871709695381E-05"
+        iyz="-1.61534241862688E-07"
+        izz="1.26199015459065E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_4tr.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_4tr.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_4tr"
+    type="continuous">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="truc_3tr" />
+    <child
+      link="truc_4tr" />
+    <axis
+      xyz="-0.997211722298307 -0.0746242648931559 0" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="banh_tophai">
+    <inertial>
+      <origin
+        xyz="-1.33428642009603E-05 2.37696000085774E-05 -0.0125891887084345"
+        rpy="0 0 0" />
+      <mass
+        value="0.781530323349591" />
+      <inertia
+        ixx="0.00197354666726135"
+        ixy="7.86457170818924E-07"
+        ixz="1.55878588082445E-07"
+        iyy="0.00197258710674627"
+        iyz="-2.77689403597417E-07"
+        izz="0.00386366424321717" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/banh_tophai.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/banh_tophai.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="banh_tophai"
+    type="continuous">
+    <origin
+      xyz="-0.166635771405346 0.165155503521248 -0.953753827001201"
+      rpy="3.14159265358979 -1.5707963267949 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="banh_tophai" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="banh_totrai">
+    <inertial>
+      <origin
+        xyz="2.60282512826171E-05 -8.09667024098681E-06 0.044901388853831"
+        rpy="0 0 0" />
+      <mass
+        value="0.781530323349591" />
+      <inertia
+        ixx="0.00197230819700815"
+        ixy="5.22583455104353E-07"
+        ixz="3.04076180612644E-07"
+        iyy="0.00197382557699946"
+        iyz="-9.45897219656676E-08"
+        izz="0.00386366424321716" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/banh_totrai.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/banh_totrai.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="banh_totrai"
+    type="continuous">
+    <origin
+      xyz="0.114135771404934 0.165155503521247 -0.953753827001205"
+      rpy="0 -1.5707963267949 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="banh_totrai" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_1nhophai">
+    <inertial>
+      <origin
+        xyz="0.0114548138320772 0.000423160064061585 0.0178897495207265"
+        rpy="0 0 0" />
+      <mass
+        value="0.00137473099715305" />
+      <inertia
+        ixx="1.35763368429505E-07"
+        ixy="-3.08913756825467E-09"
+        ixz="-3.36844587518264E-08"
+        iyy="2.19259052190117E-07"
+        iyz="-1.24426241629313E-09"
+        izz="8.80167643004414E-08" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1nhophai.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1nhophai.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_1nhophai"
+    type="continuous">
+    <origin
+      xyz="-0.095 -0.028706 -1.0138"
+      rpy="3.1416 0 3.1416" />
+    <parent
+      link="base_link" />
+    <child
+      link="truc_1nhophai" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_2nhophai">
+    <inertial>
+      <origin
+        xyz="1.15857355076354E-05 0.000187491463467273 0.00500696661220097"
+        rpy="0 0 0" />
+      <mass
+        value="0.00292411380947459" />
+      <inertia
+        ixx="1.01105272904376E-07"
+        ixy="-5.52212827884663E-11"
+        ixz="-1.95926601143351E-10"
+        iyy="1.01382400834972E-07"
+        iyz="1.90673170889776E-09"
+        izz="1.54106108401828E-07" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2nhophai.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2nhophai.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_2nhophai"
+    type="continuous">
+    <origin
+      xyz="0 0 0.03"
+      rpy="0 1.5708 0" />
+    <parent
+      link="truc_1nhophai" />
+    <child
+      link="truc_2nhophai" />
+    <axis
+      xyz="0 0.036914 0.99932" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_1nhotrai">
+    <inertial>
+      <origin
+        xyz="-0.0114316732499873 -0.000841826030175893 0.0178897495207265"
+        rpy="0 0 0" />
+      <mass
+        value="0.00137473099715303" />
+      <inertia
+        ixx="1.36100870881151E-07"
+        ixy="-6.13260637754268E-09"
+        ixz="3.36164142690244E-08"
+        iyy="2.18921549738468E-07"
+        iyz="2.47540745279836E-09"
+        izz="8.80167643004404E-08" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1nhotrai.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_1nhotrai.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_1nhotrai"
+    type="continuous">
+    <origin
+      xyz="0.095 -0.028706 -1.0138"
+      rpy="3.1416 0 3.1416" />
+    <parent
+      link="base_link" />
+    <child
+      link="truc_1nhotrai" />
+    <axis
+      xyz="-0.20679 0 -0.97838" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+  <link
+    name="truc_2nhotrai">
+    <inertial>
+      <origin
+        xyz="-7.89475927187588E-07 -0.000356156554919789 0.00499781489683587"
+        rpy="0 0 0" />
+      <mass
+        value="0.00292411380947459" />
+      <inertia
+        ixx="1.0132306270162E-07"
+        ixy="1.41987547894081E-11"
+        ixz="1.45626993098313E-11"
+        iyy="1.01411643352959E-07"
+        iyz="-4.0873962001339E-09"
+        izz="1.53859076086597E-07" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2nhotrai.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://urdf2/meshes/truc_2nhotrai.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="truc_2nhotrai"
+    type="continuous">
+    <origin
+      xyz="0 0 0.03"
+      rpy="3.1416 -1.5708 0" />
+    <parent
+      link="truc_1nhotrai" />
+    <child
+      link="truc_2nhotrai" />
+    <axis
+      xyz="0 -0.073438 0.9973" />
+    <limit
+      effort="10"
+      velocity="10" />
+    <dynamics
+      damping="0.1"
+      friction="0.1" />
+  </joint>
+</robot>

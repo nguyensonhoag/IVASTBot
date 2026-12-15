@@ -1,0 +1,96 @@
+% System overview diagram for iVASTBot (Figure X.1)
+% Compile with: pdflatex system_overview.tex
+% Then export the PDF to PNG/JPG yourself (e.g. with ImageMagick, Inkscape, or an online tool).
+%
+% Standalone class => the output PDF is cropped tightly to the drawing.
+\documentclass[border=10pt]{standalone}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    >={Stealth[length=2.5mm]},
+    % ---- simple colour palette ----
+    nav/.style={                       % navigation software node (blue)
+        rectangle, rounded corners=2pt, draw=black!70, thick,
+        minimum width=24mm, minimum height=10mm, align=center, fill=blue!12},
+    conv/.style={                      % conversation software node (green)
+        rectangle, rounded corners=2pt, draw=black!70, thick,
+        minimum width=22mm, minimum height=10mm, align=center, fill=green!14},
+    io/.style={                        % sensor / actuator I/O (grey, rounded)
+        rectangle, rounded corners=8pt, draw=black!70, thick,
+        minimum width=20mm, minimum height=10mm, align=center, fill=gray!15},
+    bridge/.style={                    % the seam between the two halves (orange)
+        rectangle, rounded corners=2pt, draw=black!80, very thick,
+        minimum width=30mm, minimum height=11mm, align=center, fill=orange!25},
+    flow/.style={->, thick, draw=black!75},
+    % readable label font + white backing so labels never collide with arrows/blocks
+    lab/.style={font=\sffamily\scriptsize, fill=white, inner sep=2pt}
+]
+
+% =================== NAVIGATION SUBSYSTEM (top band, y = 4) ===================
+\node[io]  (lidar)  at (0,4)    {Lidar};
+\node[nav] (filter) at (4.0,4)  {scan\_filter\\[-1pt]\scriptsize(self-scan removal)};
+\node[nav] (amcl)   at (8.4,4)  {Nav2 / AMCL\\[-1pt]\scriptsize(localization)};
+\node[nav] (ctrl)   at (12.8,4) {diff\_drive\_ctrl\\[-1pt]\scriptsize(ros2\_control)};
+\node[nav] (motor)  at (16.4,4) {motor\_hw};
+\node[io]  (wheels) at (19.8,4) {wheel motors};
+\node[nav] (slam)   at (8.4,6.3){SLAM Toolbox\\[-1pt]\scriptsize(mapping, run once)};
+\node[io]  (teleop) at (4.0,2.0){Teleop};
+
+% navigation flows
+\draw[flow] (lidar)  -- node[lab,above]{/scan\_raw} (filter);
+\draw[flow] (filter) -- node[lab,above]{/scan} (amcl);
+\draw[flow] (filter.north) |- node[lab,above,pos=0.75]{/scan} (slam.west);
+\draw[flow] (slam)   -- node[lab,left]{map} (amcl);
+\draw[flow] (amcl)   -- node[lab,above]{goal} (ctrl);
+\draw[flow] (ctrl)   -- node[lab,above]{speeds} (motor);
+\draw[flow] (motor)  -- (wheels);
+% encoders -> odometry loop, routed above the row and dropped into AMCL
+% offset from the map arrow; label sits on the clear top stretch
+\draw[flow] (wheels.north) |- ([yshift=8mm]ctrl.north) -| ([xshift=6mm]amcl.north);
+\node[lab] at (14.6,5.3) {encoders $\rightarrow$ odometry};
+
+% manual teleop velocity
+\draw[flow] (teleop.east) -| node[lab,below,pos=0.22]{/cmd\_vel} ([xshift=-7mm]ctrl.south);
+
+% =================== BRIDGE (in the gap, y = 0.6) ===================
+\node[bridge] (guide) at (12.8,0.6) {guide\_node\\[-1pt]\scriptsize(navigation bridge)};
+\draw[flow] (guide.north) -- node[lab,right,pos=0.55]{NavigateToPose goal} (ctrl.south);
+
+% =================== CONVERSATION SUBSYSTEM (bottom band, y = -2) ===================
+\node[io]   (visitor) at (0,-2)    {Visitor};
+\node[conv] (mic)     at (4.0,-2)  {mic + VAD};
+\node[conv] (stt)     at (8.0,-2)  {STT\\[-1pt]\scriptsize(Vietnamese ASR)};
+\node[conv] (llm)     at (12.2,-2) {LLM\\[-1pt]\scriptsize(streaming)};
+\node[conv] (tts)     at (16.4,-2) {TTS\\[-1pt]\scriptsize(Vietnamese TTS)};
+\node[io]   (speaker) at (20.2,-2) {speaker};
+\node[conv] (session) at (8.0,-4.4) [minimum width=52mm]
+    {session\_node\\[-1pt]\scriptsize(dialogue FSM, reflex shortcuts,\\[-1pt]\scriptsize echo guard, status + kiosk UI)};
+
+% conversation flows
+\draw[flow] (visitor) -- node[lab,above]{speech} (mic);
+\draw[flow] (mic) -- node[lab,above]{utterance} (stt);
+\draw[flow] (stt) -- node[lab,above]{text} (llm);
+\draw[flow] (llm) -- node[lab,above]{tokens} (tts);
+\draw[flow] (tts) -- node[lab,above]{audio} (speaker);
+% L-shaped: out of session_node, across, then up into the LLM
+\draw[flow] (session.east) -| node[lab,right,pos=0.7]{filtered} (llm.south);
+
+% bridge connection: LLM tool call -> guide_node
+\draw[flow] (llm.north) -- node[lab,right,pos=0.55]{navigate\_to\_room (LLM tool call)} (guide.south);
+
+% =================== subsystem background boxes ===================
+\begin{scope}[on background layer]
+    \node[draw=blue!55, dashed, rounded corners, inner sep=5mm,
+          fit=(lidar)(slam)(wheels)(teleop)(ctrl)(motor),
+          label={[blue!60!black]above:\bfseries NAVIGATION SUBSYSTEM}] {};
+    \node[draw=green!50!black, dashed, rounded corners, inner sep=5mm,
+          fit=(visitor)(speaker)(session)(tts)(llm),
+          label={[green!40!black]below:\bfseries CONVERSATION SUBSYSTEM}] {};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

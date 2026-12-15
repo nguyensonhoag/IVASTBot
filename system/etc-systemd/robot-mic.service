@@ -1,0 +1,17 @@
+[Unit]
+Description=IVASTBOT: bam nut de noi (mic ReSpeaker) va tra loi ra loa
+After=robot-ai.service sound.target
+Wants=robot-ai.service
+
+[Service]
+User=iop
+Group=audio
+WorkingDirectory=/home/iop/ai/robot
+Environment=HOME=/home/iop
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/iop/ai/bin/python /home/iop/ai/robot/mic_loop.py --service
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

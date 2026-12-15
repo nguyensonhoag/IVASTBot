@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IVASTBOT Face</title>
+<style>
+  :root{--bg0:#020509;--bg1:#06131d;--eye:#3fe0ff;--iris2:#c8fbff;--blush:#ff6fa8;--cap:#c9f6ff;--dim:#5d7186}
+  html,body{margin:0;height:100%;overflow:hidden;cursor:none;user-select:none;-webkit-user-select:none;
+            background:radial-gradient(ellipse at 50% 42%,var(--bg1) 0%,var(--bg0) 70%);
+            font-family:"Be Vietnam Pro","Segoe UI",Roboto,system-ui,sans-serif}
+  svg#face{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  .c-fill{fill:var(--eye)} .c-stroke{stroke:var(--eye)}
+  #caps{position:fixed;left:6vw;right:6vw;bottom:3vh;text-align:center;pointer-events:none}
+  .cap{margin:.25em auto;max-width:80ch;font-size:clamp(16px,2.6vh,30px);line-height:1.35;color:var(--cap);
+       opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s;text-shadow:0 0 18px #0a3a4a}
+  .cap.on{opacity:1;transform:none} .cap.khach{color:var(--dim);font-size:clamp(13px,2vh,22px)}
+  #label{position:fixed;top:4.5vh;left:50%;transform:translate(-50%,-10px);opacity:0;transition:.4s;
+         padding:.35em 1.2em;border-radius:999px;border:2px solid var(--eye);color:var(--iris2);background:#03141c99;
+         font-size:clamp(18px,3.6vh,40px);font-weight:600;white-space:nowrap;box-shadow:0 0 26px #1aa9c955,inset 0 0 18px #1aa9c933}
+  #label.on{opacity:1;transform:translate(-50%,0)}
+  #badge{position:fixed;top:1.6vh;right:1.6vw;font:600 clamp(11px,1.6vh,16px)/1 monospace;color:#ffb347;
+         border:1px solid #ffb34788;border-radius:6px;padding:.35em .6em;display:none}
+  #dbg{position:fixed;left:1vw;top:1vh;color:#7fa;font:12px/1.4 monospace;white-space:pre;display:none;background:#000a;padding:6px 8px;border-radius:6px}
+  #chat{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);display:none;width:min(720px,80vw)}
+  #chat input{width:100%;box-sizing:border-box;font-size:22px;padding:.5em .8em;border-radius:12px;border:2px solid var(--eye);
+              background:#071018;color:#e8fbff;outline:none;cursor:text}
+  #conn{position:fixed;left:1.2vw;bottom:1.2vh;width:10px;height:10px;border-radius:50%;background:#f55;display:none}
+</style>
+</head>
+<body>
+<svg id="face" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <radialGradient id="irisG" cx="50%" cy="45%" r="55%">
+      <stop offset="0" style="stop-color:var(--iris2)"/><stop offset=".55" style="stop-color:var(--eye)"/><stop offset="1" stop-color="#0b6f8c"/>
+    </radialGradient>
+    <radialGradient id="haloG"><stop offset="0" style="stop-color:var(--eye)" stop-opacity=".55"/><stop offset=".6" style="stop-color:var(--eye)" stop-opacity=".12"/><stop offset="1" style="stop-color:var(--eye)" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blushG"><stop offset="0" stop-color="#ff6fa8" stop-opacity=".9"/><stop offset="1" stop-color="#ff6fa8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glassG" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#0e2a3a"/><stop offset="1" stop-color="#030b12"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.3" fill="#1d4a5e" opacity=".55"/></pattern>
+    <radialGradient id="vig" cx="50%" cy="45%" r="60%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient>
+    <mask id="mL" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="-400" y="-400" width="800" height="800">
+      <rect x="-400" y="-400" width="800" height="800" fill="#000"/><rect class="body" fill="#fff"/>
+      <polygon class="lidT" fill="#000"/><ellipse class="lidB" fill="#000"/>
+    </mask>
+    <mask id="mR" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="-400" y="-400" width="800" height="800">
+      <rect x="-400" y="-400" width="800" height="800" fill="#000"/><rect class="body" fill="#fff"/>
+      <polygon class="lidT" fill="#000"/><ellipse class="lidB" fill="#000"/>
+    </mask>
+    <path id="heart" d="M0,30 C-46,-2 -38,-44 -14,-44 C-4,-44 0,-36 0,-28 C0,-36 4,-44 14,-44 C38,-44 46,-2 0,30 Z"/>
+  </defs>
+  <rect width="1600" height="900" fill="url(#dots)"/>
+  <rect width="1600" height="900" fill="url(#vig)"/>
+  <g id="root">
+    <g id="blush" opacity="0">
+      <ellipse id="blL" rx="95" ry="40" fill="url(#blushG)"/>
+      <ellipse id="blR" rx="95" ry="40" fill="url(#blushG)"/>
+    </g>
+    <g id="eyeL" class="eye"></g>
+    <g id="eyeR" class="eye"></g>
+    <g id="mouth"></g>
+    <g id="fxBack"></g>
+    <g id="fx"></g>
+  </g>
+</svg>
+<div id="label"></div>
+<div id="badge"></div>
+<div id="caps"><div class="cap khach" id="capK"></div><div class="cap" id="capR"></div></div>
+<div id="chat"><input id="chatIn" placeholder="Gõ cho robot rồi Enter (Esc để đóng)…" autocomplete="off"></div>
+<div id="dbg"></div>
+<div id="conn"></div>
+<script>
+"use strict";
+/* =====================================================================
+   IVASTBOT 2.0 — mặt robot kiểu "ống kính": mắt tròn có mống mắt phát sáng,
+   vòng răng cưa xoay; miệng là dải thanh LED (cong = cười/buồn, nhảy khi nói).
+   Mỗi cảm xúc = một bộ tham số; mỗi khung hình nội suy mượt tới bộ đó.
+   ===================================================================== */
+const BASE = {
+  w:300, h:300, r:.5,            // khung mắt (r=.5 -> tròn)
+  lidT:0, tilt:0, lidB:0,        // mí trên (phần che), nghiêng mí (+ = cau, - = buồn), mí dưới (mắt cười ^^)
+  px:0, py:0,                    // hướng nhìn mặc định (-1..1)
+  iris:.66, pupil:.42, heart:0,  // cỡ mống mắt / con ngươi (tỉ lệ), con ngươi hình tim
+  spin:.25, ringA:1,             // tốc độ xoay vòng răng cưa, độ sáng vòng ngoài
+  sq:0,                          // mắt phải nhỏ hơn (ngơ ngác)
+  mw:300, mc:16, mo:0, mx:0, wav:0, eq:0,   // miệng: rộng, cong(+ cười), mở, lệch x, lượn sóng, nhịp sóng nghe
+  brow:0, browA:0, browY:0, blush:0, bounce:0,
+  color:'#3fe0ff', color2:'#c8fbff'
+};
+const EMO = {
+  idle:      {},
+  listening: {w:315,h:315, pupil:.5, spin:.9, mw:240, mc:6, eq:1},
+  thinking:  {lidT:.14, px:.5, py:-.55, pupil:.34, spin:2.4, mw:150, mc:0, mx:50, wav:10},
+  speaking:  {mc:22, pupil:.44},
+  happy:     {lidB:.55, pupil:.5, mw:340, mc:48, mo:.25, blush:.6, py:-.05},
+  laugh:     {lidB:.7, pupil:.5, mw:380, mc:60, mo:.6, blush:.8, bounce:1, spin:1.2},
+  love:      {lidB:.25, heart:1, pupil:.6, mw:300, mc:40, mo:.15, blush:1, color:'#ff7fbf', color2:'#ffe1f0'},
+  sorry:     {lidT:.3, tilt:-.32, py:.4, pupil:.48, mw:240, mc:-34, brow:-18, browA:.9, browY:12, spin:.1, color:'#58b4ff', color2:'#d6ecff'},
+  confused:  {sq:.25, px:-.25, py:-.15, pupil:.3, mw:200, mc:-4, wav:26, brow:10, browA:.7, spin:-.8},
+  stern:     {lidT:.36, tilt:.3, pupil:.3, mw:220, mc:-10, brow:16, browA:.9, browY:16, color:'#ffb24f', color2:'#fff0d6'},
+  annoyed:   {lidT:.45, tilt:.42, pupil:.26, mw:200, mc:-20, wav:12, brow:24, browA:1, browY:20, color:'#ff7a52', color2:'#ffe0d6', spin:1.6},
+  surprised: {w:330,h:330, iris:.6, pupil:.24, mw:230, mc:0, mo:.85, brow:-12, browA:.8, browY:-30, spin:3},
+  sleepy:    {lidT:.82, py:.45, pupil:.4, mw:180, mc:0, mo:.06, ringA:.25, spin:.05, color:'#2bb0cf', color2:'#9ee6f5'},
+  guiding:   {lidT:.15, tilt:.12, px:.15, pupil:.38, mw:280, mc:26, brow:8, browA:.5, spin:1.2},
+  moving:    {lidT:.18, tilt:.1, py:.1, pupil:.36, mw:240, mc:14, spin:1.8},
+  arrived:   {lidB:.58, pupil:.5, mw:350, mc:52, mo:.3, blush:.6, spin:1},
+};
+const KEYS = {'1':'idle','2':'listening','3':'thinking','4':'speaking','5':'happy','6':'laugh','7':'love','8':'sorry',
+              '9':'confused','0':'stern',q:'sleepy',w:'surprised',e:'guiding',r:'moving',y:'arrived',u:'annoyed'};
+
+const $ = s => document.querySelector(s), NS = 'http://www.w3.org/2000/svg';
+const mk = (tag, attrs = {}, parent) => { const el = document.createElementNS(NS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
+const EYE = {L:{x:540,y:385}, R:{x:1060,y:385}}, MOUTH = {x:800,y:690};
+const cur = Object.assign({}, BASE);
+let server = {emotion:'idle', talking:false, person:false, gaze:null, captions:[], label:'', mode:''};
+let local = null, emo = 'idle', tgt = Object.assign({}, BASE), last = performance.now();
+let blinkAt = last + 2000, blinkT = -1, sacc = {x:0, y:0, at:0}, shakeUntil = 0, spinA = 0;
+
+/* ---------- dựng mắt ---------- */
+const E = {};
+for (const side of ['L', 'R']) {
+  const g = $('#eye' + side), o = E[side] = {g};
+  o.halo = mk('circle', {r: 200, fill: 'url(#haloG)'}, g);           // quầng sáng sau mắt
+  o.ring = mk('circle', {r: 190, fill: 'none', class: 'c-stroke', 'stroke-width': 3, 'stroke-dasharray': '2 14', opacity: .7}, g);                                       // vòng chấm ngoài cùng
+  o.arc = mk('path', {fill: 'none', class: 'c-stroke', 'stroke-width': 6, 'stroke-linecap': 'round'}, g);
+  const m = mk('g', {mask: `url(#m${side})`}, g);
+  o.glass = mk('rect', {x: -400, y: -400, width: 800, height: 800, fill: 'url(#glassG)'}, m);
+  o.irisG = mk('g', {}, m);
+  o.iris = mk('circle', {fill: 'url(#irisG)'}, o.irisG);
+  o.teeth = mk('circle', {fill: 'none', stroke: '#03222e', 'stroke-width': 9, opacity: .55}, o.irisG); // răng cưa xoay
+  o.inner = mk('circle', {fill: 'none', style: 'stroke:var(--iris2)', 'stroke-width': 2, opacity: .6}, o.irisG);
+  o.pupil = mk('circle', {fill: '#02121a'}, o.irisG);
+  o.heart = mk('use', {href: '#heart', fill: '#3a0820'}, o.irisG);
+  o.hl1 = mk('ellipse', {fill: '#fff', opacity: .9}, o.irisG);
+  o.hl2 = mk('circle', {fill: '#fff', opacity: .7}, o.irisG);
+  o.fill = mk('rect', {x: -400, y: -400, width: 800, height: 800, class: 'c-fill', opacity: 0}, m);     // mắt cười ^^: cung sáng đặc
+  o.rimGlow = mk('rect', {fill: 'none', class: 'c-stroke', 'stroke-width': 26, opacity: .22}, m);
+  o.rim = mk('rect', {fill: 'none', class: 'c-stroke', 'stroke-width': 7}, m);  // viền mắt sáng
+  o.browGlow = mk('path', {fill: 'none', class: 'c-stroke', 'stroke-width': 34, 'stroke-linecap': 'round'}, g);
+  o.brow = mk('path', {fill: 'none', class: 'c-stroke', 'stroke-width': 14, 'stroke-linecap': 'round'}, g);
+  o.mask = $('#m' + side);
+}
+
+function drawEye(side, p, blink, gx, gy, now){
+  const o = E[side], s = side === 'L' ? 1 : -1;
+  const sq = side === 'R' ? 1 - p.sq : 1 + p.sq * .2;
+  const w = p.w * sq, h = Math.max(8, p.h * sq * blink), rx = Math.min(w, h) * p.r;
+  const x = EYE[side].x + gx * 18, y = EYE[side].y + gy * 14 + (side === 'R' ? p.sq * 30 : 0);
+  o.g.setAttribute('transform', `translate(${x} ${y})`);
+  const body = o.mask.querySelector('.body'), lt = o.mask.querySelector('.lidT'), lb = o.mask.querySelector('.lidB');
+  for (const el of [body, o.rim, o.rimGlow]) {
+    el.setAttribute('x', -w/2); el.setAttribute('y', -h/2); el.setAttribute('width', w); el.setAttribute('height', h);
+    el.setAttribute('rx', rx); el.setAttribute('ry', rx);
+  }
+  const base = -h/2 + p.lidT * h, k = p.tilt * w * .5, yi = base + k, yo = base - k;   // yi: phía mũi
+  lt.setAttribute('points', `${-w},-500 ${w},-500 ${w},${s > 0 ? yi : yo} ${-w},${s > 0 ? yo : yi}`);
+  const ry = h * .7;
+  lb.setAttribute('cx', 0); lb.setAttribute('cy', h/2 + ry + 8 - p.lidB * h * 1.25);
+  lb.setAttribute('rx', w * (.5 + .12 * (1 - p.lidB))); lb.setAttribute('ry', ry);
+
+  // mống mắt di chuyển trong khung theo hướng nhìn
+  const R = Math.min(p.w, p.h) * sq / 2, ir = R * p.iris, ix = gx * (R - ir) * .95, iy = gy * (R - ir) * .8;
+  o.irisG.setAttribute('transform', `translate(${ix} ${iy})`);
+  o.iris.setAttribute('r', ir);
+  o.teeth.setAttribute('r', ir * .78);
+  const circ = 2 * Math.PI * ir * .78; o.teeth.setAttribute('stroke-dasharray', `${circ / 36 * .45} ${circ / 36 * .55}`);
+  o.teeth.setAttribute('transform', `rotate(${spinA * s})`);
+  o.inner.setAttribute('r', ir * .6);
+  const pr = ir * p.pupil;
+  o.pupil.setAttribute('r', pr * (1 - p.heart)); o.heart.setAttribute('transform', `scale(${pr / 30 * p.heart * 1.35})`);
+  o.heart.setAttribute('opacity', p.heart);
+  o.hl1.setAttribute('cx', -ir * .38); o.hl1.setAttribute('cy', -ir * .4); o.hl1.setAttribute('rx', ir * .17); o.hl1.setAttribute('ry', ir * .13);
+  o.hl2.setAttribute('cx', ir * .3); o.hl2.setAttribute('cy', ir * .32); o.hl2.setAttribute('r', ir * .07);
+
+  o.fill.setAttribute('opacity', Math.max(0, Math.min(1, (p.lidB - .2) * 2.2)) * .95);
+  // vòng ngoài: chấm xoay + cung sáng chạy quanh — mờ theo phần mắt còn mở
+  const vis = Math.max(0, blink * (1 - p.lidT * 1.05) * (1 - p.lidB * .75));
+  o.ring.setAttribute('r', R + 34); o.ring.setAttribute('transform', `rotate(${-spinA * .4 * s})`);
+  o.ring.setAttribute('opacity', .55 * p.ringA * vis);
+  o.halo.setAttribute('r', R * 1.45); o.halo.setAttribute('opacity', .55 * p.ringA * vis * Math.max(0, 1 - p.lidB * 1.6) * Math.max(0, 1 - p.lidT * 1.6));
+  const a0 = (spinA * 1.3 * s) * Math.PI / 180, a1 = a0 + 1.1, rr = R + 18;
+  o.arc.setAttribute('d', `M${Math.cos(a0) * rr},${Math.sin(a0) * rr} A${rr},${rr} 0 0 1 ${Math.cos(a1) * rr},${Math.sin(a1) * rr}`);
+  o.arc.setAttribute('opacity', .8 * p.ringA * vis);
+
+  const bw = w * .72, by = -p.h * sq / 2 - 62 + p.browY, a = -p.brow * s;   // brow>0: đầu phía mũi hạ (cau), <0: nhướng (buồn)
+  o.brow.setAttribute('d', `M${-bw/2},${by + a} Q0,${by - 12} ${bw/2},${by - a}`);
+  o.brow.setAttribute('opacity', p.browA); o.browGlow.setAttribute('d', o.brow.getAttribute('d'));
+  o.browGlow.setAttribute('opacity', p.browA * .18);
+  return {x, y};
+}
+
+/* ---------- miệng: một nét sáng ---------- */
+const mouthGlow = mk('path', {fill: 'none', class: 'c-stroke', 'stroke-width': 40, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .16}, $('#mouth'));
+const mouthLine = mk('path', {class: 'c-stroke', 'stroke-width': 13, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, $('#mouth'));
+let talkAmp = 0, talkTgt = 0, talkPh = 0;
+function drawMouth(p, talking, now, dt, gx){
+  if (Math.random() < dt * 9) talkTgt = talking ? .35 + Math.random() * .65 : 0;     // âm lượng giả, đổi ~9 lần/giây
+  talkAmp += (talkTgt - talkAmp) * (1 - Math.exp(-dt * (talking ? 22 : 10)));
+  talkPh += dt * 13;
+  const N = 36, x0 = MOUTH.x + p.mx + gx * 20, up = [], lo = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N * 2 - 1, env = Math.sqrt(Math.max(0, 1 - t * t));
+    const x = x0 + t * p.mw / 2;
+    const base = MOUTH.y + p.mc * (1 - t * t) + Math.sin(t * Math.PI) * p.wav;
+    const wave = talkAmp * 26 * env * Math.sin(t * 9 - talkPh) * (.6 + .4 * Math.sin(t * 3 + talkPh * .7));
+    const open = (p.mo * 70 + talkAmp * 12) * env;
+    up.push([x, base + wave - open * .35]); lo.push([x, base + wave + open]);
+  }
+  const f = ([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  const opened = p.mo > .06;
+  const d = 'M' + up.map(f).join(' L') + (opened ? ' L' + lo.reverse().map(f).join(' L') + ' Z' : '');
+  mouthLine.setAttribute('d', d); mouthGlow.setAttribute('d', d);
+  mouthLine.setAttribute('fill', opened ? 'rgba(4,20,28,.9)' : 'none');
+}
+
+/* ---------- hiệu ứng hạt ---------- */
+const fx = $('#fx'); let fxNext = 0;
+function spawn(tag, attrs, text, life, anim){
+  const el = mk(tag, attrs, fx); if (text) el.textContent = text;
+  const born = performance.now();
+  el._tick = now => { const t = (now - born) / life; if (t >= 1) { el.remove(); return; } anim(el, t); };
+}
+function effects(now, e, eyes){
+  if (now < fxNext) return;
+  const R = Math.random;
+  if (e === 'love') { fxNext = now + 420;
+    const x0 = 800 + (R() - .5) * 1000, sc = .5 + R() * .7;
+    spawn('use', {href: '#heart', fill: '#ff7ab8'}, '', 2800,
+      (el, t) => { el.setAttribute('transform', `translate(${x0 + Math.sin(t * 6) * 24} ${840 - t * 560}) scale(${sc})`); el.setAttribute('opacity', 1 - t); }); }
+  else if (['laugh', 'arrived', 'happy'].includes(e)) { fxNext = now + (e === 'happy' ? 650 : 280);
+    const ang = R() * Math.PI * 2, rr = 330 + R() * 150, x = 800 + Math.cos(ang) * rr * 1.45, y = 420 + Math.sin(ang) * rr * .75, sz = 14 + R() * 18;
+    spawn('path', {d: `M0,${-sz} L${sz*.28},${-sz*.28} L${sz},0 L${sz*.28},${sz*.28} L0,${sz} L${-sz*.28},${sz*.28} L${-sz},0 L${-sz*.28},${-sz*.28} Z`,
+                   fill: '#fff6b0'}, '', 1300,
+      (el, t) => { el.setAttribute('transform', `translate(${x} ${y}) rotate(${t * 90}) scale(${Math.sin(t * Math.PI)})`); }); }
+  else if (e === 'sorry') { fxNext = now + 1600;
+    const ex = eyes.L.x - 60, ey = eyes.L.y + 150;
+    spawn('path', {d: 'M0,-26 C14,-6 18,6 0,18 C-18,6 -14,-6 0,-26 Z', fill: '#8fd6ff'}, '', 1500,
+      (el, t) => { el.setAttribute('transform', `translate(${ex} ${ey + t * t * 260})`); el.setAttribute('opacity', 1 - t * t); }); }
+  else if (e === 'sleepy') { fxNext = now + 1100;
+    spawn('text', {x: 1250, y: 250, 'font-size': 52, fill: '#8fdcf0', 'font-weight': 700}, R() < .5 ? 'z' : 'Z', 3200,
+      (el, t) => { el.setAttribute('transform', `translate(${t * 130 + Math.sin(t * 8) * 12} ${-t * 200}) scale(${.6 + t})`); el.setAttribute('opacity', Math.sin(t * Math.PI)); }); }
+  else if (e === 'confused') { fxNext = now + 1800;
+    spawn('text', {x: 1330, y: 230, 'font-size': 130, style: 'fill:var(--iris2)', 'font-weight': 800, 'text-anchor': 'middle'}, '?', 1800,
+      (el, t) => { el.setAttribute('transform', `rotate(${Math.sin(t * 9) * 10} 1330 190)`); el.setAttribute('opacity', Math.sin(t * Math.PI)); }); }
+  else if (e === 'surprised') { fxNext = now + 2000;
+    spawn('text', {x: 1330, y: 220, 'font-size': 140, fill: '#fff6a8', 'font-weight': 800, 'text-anchor': 'middle'}, '!', 1500,
+      (el, t) => { el.setAttribute('transform', `translate(0 ${-Math.sin(t * Math.PI) * 20})`); el.setAttribute('opacity', 1 - t * t); }); }
+  else if (e === 'annoyed') { fxNext = now + 1100;
+    spawn('g', {}, '', 1000, (el, t) => {
+      if (!el.firstChild) for (let i = 0; i < 4; i++) mk('path', {d: 'M-14,-34 Q0,-14 -30,-8', fill: 'none', stroke: '#ff7a52', 'stroke-width': 10,
+        'stroke-linecap': 'round', transform: `rotate(${i * 90})`}, el);
+      el.setAttribute('transform', `translate(1320 200) scale(${1 + Math.sin(t * 14) * .1})`); el.setAttribute('opacity', Math.sin(t * Math.PI)); }); }
+}
+/* chấm suy nghĩ + sóng nghe (vẽ liên tục) */
+const dots = [0, 1, 2].map(() => mk('circle', {class: 'c-fill'}, $('#fxBack')));
+const waves = [0, 1, 2, 3, 4, 5].map(() => mk('path', {class: 'c-stroke', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round'}, $('#fxBack')));
+let dotsA = 0, wavesA = 0;
+function steady(now, e, dt){
+  dotsA += ((e === 'thinking' ? 1 : 0) - dotsA) * Math.min(1, dt * 8);
+  wavesA += ((e === 'listening' ? 1 : 0) - wavesA) * Math.min(1, dt * 8);
+  dots.forEach((c, i) => {
+    const s = .6 + .4 * Math.max(0, Math.sin(now / 1000 * 3 - i * .45));
+    c.setAttribute('cx', 1300 + i * 52); c.setAttribute('cy', 175 - i * 26); c.setAttribute('r', 15 * s);
+    c.setAttribute('opacity', dotsA * (.35 + .65 * s));
+  });
+  waves.forEach((p, i) => {
+    const side = i < 3 ? -1 : 1, k = i % 3, t = (now / 1000 * 1.5 + k / 3) % 1;
+    const cx = 800 + side * (540 + t * 110), r = 80 + k * 26 + t * 40;
+    p.setAttribute('d', `M${cx},${385 - r} Q${cx + side * r * .55},385 ${cx},${385 + r}`);
+    p.setAttribute('opacity', wavesA * (1 - t) * .8);
+  });
+}
+
+/* ---------- vòng lặp ---------- */
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgb2hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const target = name => Object.assign({}, BASE, EMO[name] || {});
+let col1 = hex2rgb(BASE.color), col2 = hex2rgb(BASE.color2);
+
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (local && now > local.until) local = null;
+  const e = local ? local.emotion : server.emotion;
+  if (e !== emo) { emo = e; tgt = target(e); fxNext = 0; }
+  const k = 1 - Math.exp(-dt * 9);
+  for (const key in tgt) if (typeof tgt[key] === 'number') cur[key] += (tgt[key] - cur[key]) * k;
+  const c1 = hex2rgb(tgt.color), c2 = hex2rgb(tgt.color2);
+  col1 = col1.map((v, i) => v + (c1[i] - v) * k * .6); col2 = col2.map((v, i) => v + (c2[i] - v) * k * .6);
+  document.documentElement.style.setProperty('--eye', rgb2hex(col1));
+  document.documentElement.style.setProperty('--iris2', rgb2hex(col2));
+  spinA += cur.spin * dt * 40;
+
+  let blink = 1;
+  if (blinkT < 0 && now > blinkAt && !['sleepy', 'laugh', 'happy', 'arrived'].includes(emo)) blinkT = now;
+  if (blinkT >= 0) {
+    const t = (now - blinkT) / 180;
+    blink = t < .5 ? 1 - t * 2 * .95 : .05 + (t - .5) * 2 * .95;
+    if (t >= 1) { blinkT = -1; blink = 1; blinkAt = now + 2200 + Math.random() * 4200 - (Math.random() < .2 ? 1800 : 0); }
+  }
+  if (emo === 'sleepy') blink = .85 + .15 * Math.sin(now / 900);
+
+  let gx = cur.px, gy = cur.py;
+  if (server.person && server.gaze != null && !['thinking', 'sleepy'].includes(emo)) { gx = server.gaze * .9; gy = cur.py * .5; }
+  else if (['idle', 'speaking', 'listening', 'guiding', 'moving'].includes(emo)) {
+    if (now > sacc.at) { sacc = {x: (Math.random() - .5) * 1.1, y: (Math.random() - .5) * .5, at: now + 1300 + Math.random() * 2600};
+                         if (Math.random() < .4) sacc.x = sacc.y = 0; }
+    gx += sacc.x; gy += sacc.y;
+  }
+  const kg = 1 - Math.exp(-dt * 16);
+  cur.gx = (cur.gx ?? 0) + (gx - (cur.gx ?? 0)) * kg; cur.gy = (cur.gy ?? 0) + (gy - (cur.gy ?? 0)) * kg;
+
+  const breathe = Math.sin(now / 1000 * (emo === 'sleepy' ? 1.1 : 1.9)) * (emo === 'sleepy' ? 9 : 4);
+  const bounce = cur.bounce * Math.abs(Math.sin(now / 1000 * 9)) * -16;
+  const shake = now < shakeUntil ? Math.sin(now / 18) * 14 : 0;
+  $('#root').setAttribute('transform', `translate(${shake} ${breathe + bounce})`);
+
+  const eyes = {L: drawEye('L', cur, blink, cur.gx, cur.gy, now), R: drawEye('R', cur, blink, cur.gx, cur.gy, now)};
+  drawMouth(cur, server.talking, now, dt, cur.gx);
+  $('#blush').setAttribute('opacity', cur.blush * .8);
+  $('#blL').setAttribute('cx', eyes.L.x - 30); $('#blL').setAttribute('cy', eyes.L.y + 205);
+  $('#blR').setAttribute('cx', eyes.R.x + 30); $('#blR').setAttribute('cy', eyes.R.y + 205);
+  effects(now, emo, eyes); steady(now, emo, dt);
+  for (const el of [...fx.children]) el._tick && el._tick(now);
+  countFps(now); if (dbgOn) dbg(now);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- phụ đề / nhãn ---------- */
+function render(){
+  const lab = server.label || '';
+  $('#label').textContent = lab; $('#label').classList.toggle('on', !!lab);
+  const r = [...(server.captions || [])].reverse(), R = r.find(c => c.who === 'robot'), K = r.find(c => c.who === 'khach');
+  const setCap = (el, c) => { if (c) el.textContent = c.text; el.classList.toggle('on', !!c); };
+  setCap($('#capR'), R); setCap($('#capK'), K);
+  const b = $('#badge'); b.style.display = server.mode && server.mode !== 'prod' ? 'block' : 'none';
+  b.textContent = 'DEBUG · ' + (server.mode || '').toUpperCase();
+}
+function connect(){
+  const es = new EventSource('/events');
+  es.onmessage = ev => { server = JSON.parse(ev.data); $('#conn').style.display = 'none'; render(); };
+  es.onerror = () => { $('#conn').style.display = 'block'; };
+}
+
+/* ---------- chạm màn, phím tắt ---------- */
+let taps = [];
+addEventListener('pointerdown', ev => {
+  if (ev.target.closest('#chat') || ev.target.closest('#dbg')) return;
+  const now = performance.now(); taps = taps.filter(t => now - t < 2500); taps.push(now);
+  if (taps.length >= 4) { local = {emotion: 'annoyed', until: now + 3000}; shakeUntil = now + 600; taps = []; }
+  else if (!local) local = {emotion: 'happy', until: now + 1200};
+});
+let dbgOn = false;
+addEventListener('keydown', ev => {
+  const chat = $('#chat'), inp = $('#chatIn');
+  if (chat.style.display === 'block') {
+    if (ev.key === 'Escape') { chat.style.display = 'none'; document.body.style.cursor = 'none'; }
+    else if (ev.key === 'Enter' && inp.value.trim()) {
+      const text = inp.value.trim(); inp.value = '';
+      fetch('/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})})
+        .then(r => r.json()).then(j => { if (!j.ok) console.warn(j); }).catch(console.warn);
+    }
+    return;
+  }
+  const key = ev.key.toLowerCase();
+  if (key === 't') { chat.style.display = 'block'; document.body.style.cursor = 'auto'; setTimeout(() => inp.focus(), 0); ev.preventDefault(); }
+  else if (key === 'd') { dbgOn = !dbgOn; $('#dbg').style.display = dbgOn ? 'block' : 'none'; }
+  else if (key === 'escape') local = null;
+  else if (KEYS[key]) local = {emotion: KEYS[key], until: performance.now() + 6000};
+});
+let fps = 0, fpsN = 0, fpsT = 0;
+function countFps(now){ fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; } }
+setInterval(() => fetch('/perf', {method: 'POST', headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({fps, w: innerWidth, h: innerHeight})}).catch(() => {}), 3000);
+function dbg(now){
+  $('#dbg').textContent = `emotion  ${emo}${local ? ' (phím)' : ''}\nserver   ${server.emotion}  talking=${server.talking}\n` +
+    `person   ${server.person}  gaze=${server.gaze == null ? '-' : server.gaze.toFixed(2)}\nmic=${server.mic} camera=${server.camera} mode=${server.mode || '-'}\n` +
+    `fps ${fps}\n\n1-9,0,q,w,e,r,y,u: thử cảm xúc · Esc: về server · T: chat · D: ẩn`;
+}
+
+/* ?emo=happy[&talk=1][&label=...] : xem thử một cảm xúc đứng yên (chụp ảnh kiểm tra, không cần server) */
+const Q = new URLSearchParams(location.search);
+if (Q.get('emo')) {
+  local = {emotion: Q.get('emo'), until: Infinity}; emo = local.emotion; tgt = target(emo); Object.assign(cur, tgt);
+  col1 = hex2rgb(tgt.color); col2 = hex2rgb(tgt.color2); blinkAt = Infinity;
+  if (Q.get('talk')) server.talking = true;
+  if (Q.get('label')) server.label = Q.get('label');
+  if (Q.get('cap')) server.captions = [{who: 'robot', text: Q.get('cap')}];
+}
+if (!Q.get('emo') || Q.get('live')) connect();
+render(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

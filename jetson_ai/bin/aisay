@@ -1,0 +1,3 @@
+#!/bin/bash
+# Thử cách đọc (pronounce.yaml): in chữ đã chuẩn hoá + cho Whisper nghe lại
+exec ~/ai/bin/python ~/ai/robot/say_check.py "$@"

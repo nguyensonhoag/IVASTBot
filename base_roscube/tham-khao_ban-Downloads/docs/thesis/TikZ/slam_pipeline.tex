@@ -1,0 +1,74 @@
+% SLAM Toolbox data-flow pipeline (Figure X.2 of the SLAM chapter) -- horizontal
+% Compile with: pdflatex slam_pipeline.tex   (run from docs/thesis/)
+% Then export the PDF to PNG (pdftoppm -png -r 300 ...).
+%
+% Horizontal spine: Lidar photo -> scan_filter -> Scan Matcher -> Pose Graph
+%                   -> Ceres Optimizer -> Ray-Tracing -> occupancy-map image
+% Side branches:    wheel odometry feeds the Scan Matcher (from below);
+%                   Loop Closure exchanges with the Pose Graph (from above).
+\documentclass[border=12pt]{standalone}
+
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.6mm]},
+    stage/.style={rectangle, rounded corners=3pt, draw=blue!60!black, fill=blue!10,
+               very thick, align=center, inner sep=4pt, text width=25mm, minimum height=15mm,
+               font=\sffamily\small},
+    loopn/.style={rectangle, rounded corners=3pt, draw=orange!80!black, fill=orange!13,
+               very thick, align=center, inner sep=5pt, text width=30mm,
+               font=\sffamily\small},
+    ion/.style={rectangle, rounded corners=2pt, draw=black!55, fill=gray!12,
+               align=center, inner sep=5pt, text width=24mm, minimum height=13mm,
+               font=\sffamily\small},
+    img/.style={draw=black!55, rounded corners=2pt, inner sep=1.5pt},
+    capn/.style={font=\sffamily\footnotesize, align=center},
+    flow/.style={-{Stealth[length=2.6mm]}, thick, draw=black!75},
+    lab/.style={font=\sffamily\scriptsize, fill=white, inner sep=2pt, align=center}
+]
+
+% ===================== INPUT: real lidar photo =====================
+\node[img] (lidarimg) at (0,0) {\includegraphics[width=22mm]{../images/Lidar.png}};
+\node[capn, below=1mm of lidarimg] {2D lidar\\\texttt{/scan\_raw}};
+
+% ===================== MAIN HORIZONTAL SPINE =====================
+\node[stage] (filter) at (4.6,0)  {\textbf{scan\_filter}\\[2pt]\footnotesize self-scan removal};
+\node[stage] (match)  at (9.3,0)  {\textbf{Scan Matcher}\\[2pt]\footnotesize correlative search};
+\node[stage] (graph)  at (14.0,0) {\textbf{Pose Graph}\\[2pt]\footnotesize poses + constraints};
+\node[stage] (ceres)  at (18.7,0) {\textbf{Ceres Optimizer}\\[2pt]\footnotesize LM, sparse Cholesky};
+\node[stage] (ray)    at (23.4,0) {\textbf{Ray-Tracing}\\[2pt]\footnotesize occupancy evidence};
+
+% ===================== OUTPUT: real occupancy map =====================
+\node[img] (mapimg) at (28.6,0) {\includegraphics[width=40mm]{../images/best_map.png}};
+\node[capn, below=1mm of mapimg] {2D occupancy grid\\\texttt{map.pgm} + \texttt{map.yaml}};
+
+% ===================== SIDE NODES =====================
+\node[ion]   (odom) at (9.3,-3.4) {Wheel odometry\\{\footnotesize seed pose}};
+\node[loopn] (loop) at (14.0,3.4) {\textbf{Loop Closure}\\[2pt]\footnotesize large-window search, chain-of-10 acceptance};
+\node[ion]   (cons) at (34.0,0)   {AMCL \&\ Nav2\\costmaps};
+
+% ===================== SPINE FLOW =====================
+\draw[flow] (lidarimg) -- node[lab,above]{raw scan} (filter);
+\draw[flow] (filter)   -- node[lab,above]{clean\\\texttt{/scan}} (match);
+\draw[flow] (match)    -- node[lab,above]{scan-match\\edges} (graph);
+\draw[flow] (graph)    -- node[lab,above]{minimize\\objective} (ceres);
+\draw[flow] (ceres)    -- node[lab,above]{optimized\\poses} (ray);
+\draw[flow] (ray)      -- node[lab,above]{render\\grid} (mapimg);
+
+% ===================== SIDE FLOW =====================
+% wheel odometry feeds the scan matcher from below
+\draw[flow] (odom) -- node[lab,right]{odometry} (match.south);
+
+% loop closure exchanges with the pose graph from above
+\draw[flow] ([xshift=-4mm]graph.north) -- node[lab,left,pos=0.55]{search\\history} ([xshift=-4mm]loop.south);
+\draw[flow] ([xshift=4mm]loop.south)   -- node[lab,right,pos=0.45]{loop\\edge} ([xshift=4mm]graph.north);
+
+% finished map consumed downstream (horizontal, clear of the caption)
+\draw[flow] (mapimg) -- node[lab,above]{saved map} (cons);
+
+\end{tikzpicture}
+\end{document}

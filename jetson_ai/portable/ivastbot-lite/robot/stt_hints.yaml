@@ -1,0 +1,16 @@
+# ==== Giúp Whisper nghe đúng tên riêng của Viện ====
+# Sửa xong: sudo systemctl restart robot-ai  (STT nạp lúc khởi động)
+#
+# prompt: câu "mồi" đưa cho Whisper trước khi nghe — chứa các tên riêng hay bị nghe nhầm.
+#         Để trống ("") để tắt. Đừng viết quá dài (mỗi chữ thêm ~1 ms và có thể làm Whisper "chép" lại câu mồi).
+prompt: "Viện Vật lý, Viện Hàn lâm, số 10 Đào Tấn. Viện trưởng Đinh Văn Trung, thầy Ngô Mạnh Tiến, robot IVASTBOT, nghiên cứu sinh."
+
+# fix: sửa lỗi nghe hay gặp SAU khi Whisper nghe xong (regex Python, không phân biệt hoa thường).
+#      Chỉ thêm lỗi đã thấy thật trong log, và chỉ khi không thể là câu đúng.
+fix:
+  - ['\bviện trường\b', 'viện trưởng']
+  - ['\bviện luật lý\b', 'viện vật lý']
+  - ['\bvật lí\b', 'vật lý']
+  - ['\bgmail của\b', 'email của']
+  - ['\b(gặp|là|hỏi) AI\b', '\1 ai']
+  - ['\b(ai|ây) vát bốt\b', 'IVASTBOT']

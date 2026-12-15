@@ -1,0 +1,5 @@
+#!/bin/bash
+# Tắt robot (mic, trang điện thoại, robot-ai). Ollama để chạy tiếp; thêm --all để tắt luôn.
+sudo systemctl stop robot-mic robot-phone robot-ai
+[ "$1" = "--all" ] && sudo systemctl stop ollama
+for s in ollama robot-ai robot-phone robot-mic; do printf "  %-12s %s\n" $s "$(systemctl is-active $s)"; done

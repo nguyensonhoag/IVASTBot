@@ -1,0 +1,4 @@
+jetson_ai/phone/cert/key.pem
+.DS_Store
+__pycache__/
+*.pyc

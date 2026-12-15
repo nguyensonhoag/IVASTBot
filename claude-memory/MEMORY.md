@@ -1,0 +1,2 @@
+- [Jetson receptionist robot](jetson-receptionist-robot.md) — AGX Orin AI brain + ROSCUBE; ~/ivastbot.sh one-command startup, face on Jetson, DDS Humble↔Jazzy fixes
+- [IVASTBot paper REV-ECIT 2026](ivastbot-paper-revecit2026.md) — ~/paper docx, deadline 15/10, ≤6 trang, nguồn số liệu, việc còn thiếu

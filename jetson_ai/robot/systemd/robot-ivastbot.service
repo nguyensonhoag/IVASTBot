@@ -1,0 +1,16 @@
+[Unit]
+Description=IVASTBot conversation on Jetson (stt/llm/tts roles for ROSCUBE session_node + guide_node)
+After=robot-ai.service network-online.target
+Wants=robot-ai.service
+
+[Service]
+User=iop
+Environment=HOME=/home/iop
+Environment=ROS_DOMAIN_ID=1
+Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ExecStart=/bin/bash -lc 'source /opt/ros/jazzy/setup.bash && source /home/iop/ros2_ws/install/setup.bash && exec ros2 run jetson_ai_bridge ivastbot_voice'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

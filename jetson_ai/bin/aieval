@@ -1,0 +1,3 @@
+#!/bin/bash
+# Đo độ chính xác trên bộ đề ~/ai/robot/eval_facts.yaml
+exec ~/ai/bin/python ~/ai/robot/eval_facts.py "$@"

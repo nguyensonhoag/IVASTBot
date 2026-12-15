@@ -1,0 +1,2 @@
+#!/bin/bash
+exec ~/ai/bin/python ~/ai/robot/test_vision.py "$@"

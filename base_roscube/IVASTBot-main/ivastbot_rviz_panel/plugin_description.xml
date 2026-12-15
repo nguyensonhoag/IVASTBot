@@ -1,0 +1,10 @@
+<library path="ivastbot_rviz_panel">
+  <class name="ivastbot_rviz_panel/ConversationPanel"
+         type="ivastbot_rviz_panel::ConversationPanel"
+         base_class_type="rviz_common::Panel">
+    <description>
+      iVASTBot conversation panel: session start/stop, live STT transcription,
+      streaming LLM response, and TTS status — all in a compact RViz2 side panel.
+    </description>
+  </class>
+</library>

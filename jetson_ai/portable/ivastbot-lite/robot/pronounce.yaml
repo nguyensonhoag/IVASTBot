@@ -1,0 +1,140 @@
+# ==== CÁCH ĐỌC (chỉ đổi văn bản TRƯỚC KHI đưa vào Piper, không đổi chữ hiển thị / lưu lịch sử) ====
+# Mục đích: câu tiếng Việt có lẫn từ tiếng Anh ("robot", "email", "IVASTBOT") vẫn đọc mượt bằng giọng Việt.
+# Sửa xong: `curl -X POST localhost:8000/reload` (không cần restart).
+# Thử nhanh:  aisay "Robot IVASTBOT hỗ trợ email và wifi"   -> in ra chữ sau khi đổi + máy tự nghe lại
+
+vi:
+  # thay theo TỪ (không phân biệt hoa thường, đúng ranh giới từ). Viết cách đọc bằng chữ Việt có dấu.
+  words:
+    IVASTBOT: ai vát bốt        # đo bằng aisay: "ai vát bốt" nghe rõ nhất (i vát bốt hay dính vào chữ trước)
+    robot: rô bốt
+    robotics: rô bô tích
+    laser: la de
+    email: i meo
+    e-mail: i meo
+    gmail: giy meo
+    website: web sai
+    web: web
+    internet: in tơ nét
+    online: on lai
+    offline: óp lai
+    video: vi đê ô
+    camera: ca mê ra
+    micro: mi cờ rô
+    microphone: mi cờ rô
+    server: sơ vơ
+    file: phai
+    app: áp
+    wifi: goai phai
+    wi-fi: goai phai
+    workshop: hội thảo
+    seminar: xê mi na
+    poster: pót tơ
+    checkin: chếch in
+    check-in: chếch in
+    sensor: xen xơ
+    chip: chíp
+    pin: pin
+    module: mô đun
+    cloud: cờ lao
+    demo: đê mô
+    test: tét
+    ok: ô kê
+    okay: ô kê
+    hello: he lô
+    hi: hai
+    sorry: so ri
+    thanks: then kiu
+    "thank you": then kiu
+    bye: bai
+    doctor: tiến sĩ
+    professor: giáo sư
+    # ghi chú: chữ viết tắt đọc bằng TÊN CHỮ CÁI TIẾNG VIỆT nghe rõ hơn kiểu Anh
+    #   ("hát pê xê" > "ết pi xi" – đã đo bằng aisay)
+    # tên riêng / đơn vị hay gặp
+    VAST: vát
+    USTH: u ét tê hát
+    GUST: gớt
+    ICP: i xê pê
+    HPC: hát pê xê
+    ROS: rốt
+    AI: ây ai
+    GPU: giê pê u
+    CPU: xê pê u
+    USB: u ét bê
+    LED: lét
+    QR: kiu a
+    PDF: pê đê ép
+    CV: xê vê
+    HD: hát đê
+    ID: ai đi
+    UNESCO: iu nét cô
+    IEEE: ai tờ ríp bồ i
+  # quy tắc regex, chạy SAU words (Python re; \1 \2 = nhóm bắt)
+  regex:
+    - ['\bGS\.\s*VS\.', 'Giáo sư Viện sĩ']
+    - ['\bGS\.\s*TSKH\.', 'Giáo sư Tiến sĩ khoa học']
+    - ['\bPGS\.\s*TS\.', 'Phó giáo sư Tiến sĩ']
+    - ['\bGS\.\s*TS\.', 'Giáo sư Tiến sĩ']
+    - ['\bTSKH\.', 'Tiến sĩ khoa học']
+    - ['\bPGS\.', 'Phó giáo sư']
+    - ['\bGS\.', 'Giáo sư']
+    - ['\bTS\.', 'Tiến sĩ']
+    - ['\b(ThS|Ths|THS)\.', 'Thạc sĩ']
+    - ['\bVS\.', 'Viện sĩ']
+    - ['\bKS\.', 'Kỹ sư']
+    - ['\bCN\.', 'Cử nhân']
+    - ['\bNCS\.', 'Nghiên cứu sinh']
+    # ngày giờ
+    - ['\b(\d{1,2})h(\d{2})\b', '\1 giờ \2']
+    - ['\b(\d{1,2})h\b', '\1 giờ']
+    - ['\b(\d{1,2}):(\d{2})\b', '\1 giờ \2']
+    - ['(?:\bngày\s+)?\b0?(\d{1,2})/0?(\d{1,2})/(\d{4})\b', 'ngày \1 tháng \2 năm \3']
+    - ['(?:\btháng\s+)?\b0?(\d{1,2})/(\d{4})\b', 'tháng \1 năm \2']
+    - ['\b(\d{1,2}) giờ 00\b', '\1 giờ']
+    - ['\b(\d{1,2}) giờ 0(\d)\b', '\1 giờ lẻ \2']
+    # số thập phân, số nhà, khoảng
+    - ['(?<=\d)\.(?=\d)', ' chấm ']
+    - ['(?<=\d)\s*[-–]\s*(?=\d)', ' đến ']
+    - ['\s*[-–]\s*', ', ']
+
+en:
+  words:
+    IVASTBOT: Ivastbot
+    Viện: Vien
+  regex:
+    - ['\bPGS\.\s*TS\.', 'Associate Professor Doctor']
+    - ['\bGS\.\s*TS\.', 'Professor Doctor']
+    - ['\bPGS\.', 'Associate Professor']
+    - ['\bGS\.', 'Professor']
+    - ['\bTS\.', 'Doctor']
+    - ['\s*[-–]\s*', ', ']
+
+# đánh vần các chữ viết tắt CÒN LẠI (không có trong words) bằng tên chữ cái tiếng Việt
+letters:
+  A: a
+  B: bê
+  C: xê
+  D: đê
+  E: e
+  F: ép
+  G: giê
+  H: hát
+  I: i
+  J: gi
+  K: ca
+  L: lờ
+  M: mờ
+  N: nờ
+  O: ô
+  P: pê
+  Q: quy
+  R: rờ
+  S: ét
+  T: tê
+  U: u
+  V: vê
+  W: vê kép
+  X: ích
+  Y: i
+  Z: dét

@@ -1,0 +1,92 @@
+% Two-stage localization flowchart for iVASTBot (Figure for the Localization chapter)
+% Compile with: pdflatex localization.tex
+% Then export the PDF to PNG/JPG yourself.
+%
+% Shows the cascaded state estimator:
+%   Stage 1  diff_drive_controller  -> odom->base_link  (encoder dead-reckoning, 100 Hz)
+%   Stage 2  AMCL                    -> map->odom        (laser-scan correction)
+%   Fusion   map->odom o odom->base_link = map->base_link  (best pose to consumers)
+\documentclass[border=12pt]{standalone}
+
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.6mm]},
+    io/.style={rectangle, rounded corners=2pt, draw=black!55, fill=gray!12,
+               align=center, inner sep=5pt, minimum width=26mm, minimum height=11mm,
+               font=\sffamily\small},
+    stage1/.style={rectangle, rounded corners=3pt, draw=blue!60!black, fill=blue!10,
+               very thick, align=center, inner sep=7pt, minimum width=40mm,
+               font=\sffamily\small},
+    stage2/.style={rectangle, rounded corners=3pt, draw=green!45!black, fill=green!10,
+               very thick, align=center, inner sep=7pt, minimum width=40mm,
+               font=\sffamily\small},
+    tf/.style={rectangle, rounded corners=2pt, draw=black!65, fill=white,
+               align=center, inner sep=5pt, minimum width=30mm, minimum height=11mm,
+               font=\sffamily\footnotesize},
+    pose/.style={rectangle, rounded corners=3pt, draw=orange!80!black, fill=orange!15,
+               very thick, align=center, inner sep=7pt, minimum width=30mm,
+               font=\sffamily\small},
+    flow/.style={-{Stealth[length=2.6mm]}, thick, draw=black!75},
+    lab/.style={font=\sffamily\scriptsize, fill=white, inner sep=2pt, align=center},
+    band/.style={rounded corners=5pt, draw=none}
+]
+
+% ===================== STAGE 1 (bottom band) =====================
+\node[io]     (enc)    at (0,0)      {Wheel encoders\\{\footnotesize IDS830 servo, 50\,Hz}};
+\node[stage1] (ddc)    at (6.0,0)    {\textbf{diff\_drive\_controller}\\{\footnotesize 100\,Hz}\\[3pt]
+                                       forward kinematics\\midpoint integration};
+\node[tf]     (odomtf) at (11.8,0)   {\texttt{odom}\,$\rightarrow$\,\texttt{base\_link}};
+
+% ===================== STAGE 2 (top band) =====================
+\node[io]     (lidar)  at (0,6.0)    {Lidar scan\\\texttt{/scan}};
+\node[io]     (map)    at (0,4.0)    {Pre-built\\occupancy map};
+\node[stage2] (amcl)   at (6.0,5.0)  {\textbf{AMCL}\\[3pt]
+                                       predict $\cdot$ update $\cdot$ resample\\
+                                       {\footnotesize likelihood-field, 500--2000 particles}};
+\node[tf]     (maptf)  at (11.8,5.0) {\texttt{map}\,$\rightarrow$\,\texttt{odom}};
+
+% ===================== FUSION (right) =====================
+\node[pose]   (pose)   at (15.4,2.5) {\texttt{map}\,$\rightarrow$\,\texttt{base\_link}\\
+                                       {\footnotesize best fused pose}};
+\node[io]     (cons)   at (21.4,2.5) {Nav2 planner,\\costmaps,\\conversation\\TF lookup};
+
+% ===================== FLOW =====================
+% Stage 1 dead-reckoning chain
+\draw[flow] (enc)  -- node[lab,above]{$\Delta C$ counts} (ddc);
+\draw[flow] (ddc)  -- node[lab,above]{publish TF} (odomtf);
+
+% Stage 1 odometry feeds Stage 2 as the motion model (the cascade link)
+\draw[flow] (ddc.north) -- node[lab,right,pos=0.55]{odometry\\(motion model)} (amcl.south);
+
+% Stage 2 inputs
+\draw[flow] (lidar.east) -- node[lab,above,pos=0.6]{scan match} (amcl.west);
+\draw[flow] (map.east)   -- (amcl.west);
+
+% Stage 2 correction output
+\draw[flow] (amcl) -- node[lab,above]{drift correction} (maptf);
+
+% Fusion: compose the two transforms into the best pose
+\draw[flow] (maptf.east)  -| node[lab,above,pos=0.25]{compose} (pose.north);
+\draw[flow] (odomtf.east) -| (pose.south);
+
+% Best pose to all consumers
+\draw[flow] (pose) -- node[lab,above]{full TF chain} (cons);
+
+% ===================== BANDS + TITLES =====================
+\begin{scope}[on background layer]
+  \node[band, fill=blue!4,
+        fit=(enc)(ddc)(odomtf), inner sep=12pt] (b1) {};
+  \node[band, fill=green!4,
+        fit=(lidar)(map)(amcl)(maptf), inner sep=12pt] (b2) {};
+\end{scope}
+\node[font=\sffamily\bfseries\small, blue!45!black, anchor=west]
+      at ([yshift=-3pt]b1.south west) {Stage 1 — Wheel Odometry (encoder, self-contained)};
+\node[font=\sffamily\bfseries\small, green!40!black, anchor=west]
+      at ([yshift=3pt]b2.north west) {Stage 2 — Map-based correction (AMCL)};
+
+\end{tikzpicture}
+\end{document}

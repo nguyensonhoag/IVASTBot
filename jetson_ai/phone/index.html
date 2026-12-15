@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IVASTBOT 2.0 – nút nói</title>
+<style>
+  :root{--bg:#0e1116;--card:#171c24;--line:#262d38;--fg:#e8edf4;--dim:#93a1b5;--acc:#3ea6ff;--ok:#39d98a;--err:#ff6b6b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0 auto;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding:12px 16px calc(24px + env(safe-area-inset-bottom));max-width:720px}
+  h1{font-size:18px;margin:8px 0 2px} .sub{color:var(--dim);font-size:13px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+  #mic{width:100%;height:150px;border:0;border-radius:16px;background:var(--acc);color:#04121f;font-size:20px;font-weight:700;
+       user-select:none;-webkit-user-select:none;touch-action:none}
+  #mic.rec{background:var(--err);color:#fff} #mic.talk{background:var(--ok);color:#04121f} #mic.off{background:#33404f;color:#8899aa}
+  .lbl{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .me{color:var(--acc)} .bot{color:var(--ok)} .msg{margin:10px 0;white-space:pre-wrap}
+  .ms{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;margin-top:3px} .hi{color:var(--ok);font-weight:600}
+  #log{max-height:55vh;overflow:auto} #st{font-size:13px;color:var(--dim);min-height:20px;margin-top:8px} .bad{color:var(--err)}
+</style>
+</head>
+<body>
+<h1>IVASTBOT 2.0</h1>
+<div class="sub">Nói vào mic của robot · bấm = nghe tới khi bạn im · giữ = nói, thả ra là gửi · bấm lúc robot đang nói = ngắt lời</div>
+
+<div class="card">
+  <button id="mic" class="off">Đang kết nối…</button>
+  <div id="st"></div>
+</div>
+<div class="card">
+  <div class="lbl">Chat chữ (gõ thay cho nói · mode motion: "tiến 10 cm", "quay trái 30 độ", "dừng")</div>
+  <form id="chatF" style="display:flex;gap:8px"><input id="chatIn" autocomplete="off" placeholder="Nhập câu cho robot…"
+    style="flex:1;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b0f15;color:var(--fg)">
+    <button style="border:0;border-radius:10px;padding:0 16px;background:var(--acc);color:#04121f;font-weight:700">Gửi</button></form>
+  <div id="chatSt" class="ms"></div><div id="chatLog" style="max-height:30vh;overflow:auto"></div>
+</div>
+<div class="card" id="log"></div>
+
+<script>
+/* Trang này chỉ là CÁI NÚT: mic và loa là của robot (ReSpeaker), do dịch vụ robot-mic xử lý. */
+const $=s=>document.querySelector(s), log=$('#log');
+let phase='off', seq=-1, downAt=0;
+const LABEL={off:'⚠️ Mic robot chưa chạy',idle:'🎤 Bấm để nói',listening:'🔴 Đang nghe… (bấm để gửi luôn)',
+             thinking:'⏳ Robot đang nghĩ…',speaking:'🔊 Robot đang nói (bấm để ngắt & hỏi tiếp)'};
+function esc(t){ return (t||'').replace(/</g,'&lt;'); }
+function line(who,text,ms){
+  const d=document.createElement('div'); d.className='msg';
+  d.innerHTML=`<div class="lbl ${who==='Khách'?'me':'bot'}">${who}</div>${esc(text)}`+(ms?`<div class="ms">${ms}</div>`:'');
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+function show(note){
+  const b=$('#mic'); b.textContent=LABEL[phase]||phase;
+  b.className=phase==='listening'?'rec':(phase==='speaking'?'talk':(phase==='off'?'off':''));
+  $('#st').textContent=note||''; $('#st').className=phase==='off'?'bad':'';
+}
+async function poll(){
+  try{
+    const st=await fetch('/api/mic/state').then(r=>r.json());
+    phase=st.phase||'off';
+    if(seq<0) seq=st.seq;
+    else if(st.seq!==seq){ seq=st.seq; const m=st.ms||{};
+      line('Khách', st.khach, m.stt?`STT ${m.stt} ms`:'');
+      line('Robot', st.robot, m.first_audio?`<span class="hi">ngừng nói → nghe tiếng: ~${m.first_audio} ms</span> · TTFT ${m.ttft||'?'} ms`:''); }
+    show(phase==='off'?'Dịch vụ robot-mic chưa chạy: sudo systemctl start robot-mic':(st.note||''));
+  }catch(e){ phase='off'; show('Mất kết nối tới robot'); }
+  setTimeout(poll, phase==='idle'||phase==='off'?700:250);
+}
+const post=u=>fetch(u,{method:'POST'}).then(r=>r.json()).catch(()=>({phase:'off'}));
+$('#mic').addEventListener('pointerdown',e=>{ e.preventDefault(); downAt=performance.now();
+  post(phase==='listening'?'/api/mic/stop':'/api/mic/listen').then(r=>{ if(r.phase) phase=r.phase; show(); }); });
+$('#mic').addEventListener('pointerup',e=>{ e.preventDefault(); if(performance.now()-downAt>500) post('/api/mic/stop'); }); // giữ rồi thả = gửi ngay
+$('#mic').addEventListener('contextmenu',e=>e.preventDefault());
+poll();
+/* chat chữ: gửi qua mặt robot -> ivastbot_voice; hiện phụ đề mặt robot đang có */
+$('#chatF').addEventListener('submit', async e => { e.preventDefault(); const text = $('#chatIn').value.trim(); if (!text) return;
+  $('#chatIn').value = ''; const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({text})}).then(r => r.json()).catch(() => ({ok:false, error:'mất kết nối'}));
+  $('#chatSt').textContent = r.ok ? '' : ('⚠️ ' + (r.error || 'lỗi')); });
+let chatSig = '';
+async function pollChat(){
+  try { const st = await fetch('/api/face/state').then(r => r.json()); const lines = st.lines || [], sig = JSON.stringify(lines);
+    if (sig !== chatSig) { chatSig = sig; $('#chatLog').innerHTML = lines.map(l =>
+      `<div class="msg"><div class="lbl ${l.who === 'khach' ? 'me' : 'bot'}">${l.who === 'khach' ? 'Khách' : 'Robot'}</div>${esc(l.text)}</div>`).join('');
+      $('#chatLog').scrollTop = 1e9; } } catch (e) {}
+  setTimeout(pollChat, 600);
+}
+pollChat();
+</script>
+</body>
+</html>

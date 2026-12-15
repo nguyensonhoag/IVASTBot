@@ -1,0 +1,9 @@
+#!/bin/bash
+# Nói chuyện với robot bằng mic ReSpeaker, bấm ENTER để nói (xem: aimic --help).
+# Dịch vụ robot-mic đang chạy thì tạm dừng (không thể 2 chương trình cùng giữ mic), thoát ra tự bật lại.
+WAS=0
+if systemctl is-active --quiet robot-mic; then
+  WAS=1; echo "(tạm dừng dịch vụ robot-mic, thoát aimic sẽ tự bật lại)"; sudo systemctl stop robot-mic
+fi
+trap '[ $WAS = 1 ] && sudo systemctl start robot-mic && echo "(đã bật lại dịch vụ robot-mic)"' EXIT
+~/ai/bin/python ~/ai/robot/mic_loop.py "$@"

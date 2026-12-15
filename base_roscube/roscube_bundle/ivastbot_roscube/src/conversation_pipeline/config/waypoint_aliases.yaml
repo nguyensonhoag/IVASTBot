@@ -1,0 +1,55 @@
+# Map each waypoint key (defined in navigation/maps/my_map_waypoints.yaml) to a
+# list of Vietnamese phrases a guest might say. Matching is case-insensitive and
+# uses substring + fuzzy match — phrases here should be how a human refers to
+# the room, not formal labels.
+aliases:
+  diem_don_khach:
+    - "điểm đón khách"
+    - "diem don khach"
+    - "lễ tân"
+    - "le tan"
+    - "sảnh"
+    - "sanh"
+    - "chỗ cũ"
+    - "vị trí ban đầu"
+    - "chỗ ban đầu"
+
+  phong_robot:            # = phòng thực hành (tầng 3 A25)
+    - "phòng thực hành"
+    - "phong thuc hanh"
+    - "thực hành"
+    - "thuc hanh"
+    - "phòng robot"
+    - "phong robot"
+    - "phòng nghiên cứu robot"
+    - "phong nghien cuu robot"
+    - "phòng lab robot"
+    - "lab robot"
+
+  phong_plc:
+    - "phòng tự động hóa"
+    - "phong tu dong hoa"
+    - "phòng nghiên cứu tự động hóa"
+    - "phong nghien cuu tu dong hoa"
+    - "phòng plc"
+    - "phong plc"
+    - "plc"
+
+  nha_ve_sinh:
+    - "nhà vệ sinh"
+    - "nha ve sinh"
+    - "vệ sinh"
+    - "ve sinh"
+    - "toilet"
+    - "nhà cầu"
+    - "wc"
+
+  phong_thay_tien:
+    - "phòng thầy tiến"
+    - "phong thay tien"
+    - "phòng anh tiến"
+    - "phong anh tien"
+    - "phòng của thầy tiến"
+    - "phong cua thay tien"
+    - "thầy tiến"
+    - "thay tien"

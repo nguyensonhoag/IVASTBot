@@ -1,0 +1,77 @@
+# ==== BẢN NHẸ (laptop, không GPU) – model & thông số suy luận, chỉnh ở MỘT chỗ ====
+# Khác bản trên Jetson: LLM 1.7B thay 4B, STT faster-whisper "small" chạy CPU thay Whisper large-v3-turbo GPU.
+# Muốn dùng lại LLM mạnh của Jetson (laptop chỉ chạy STT/TTS): đặt biến môi trường
+#     OLLAMA_URL=http://192.168.50.98:11434     (Windows: set OLLAMA_URL=...)
+# rồi đổi llm.model về qwen3:4b-instruct-2507-q4_K_M VÀ XOÁ HẾT các dòng num_ctx bên dưới
+# (num_ctx khác với robot -> Ollama coi là runner khác và nạp lại model, làm robot chậm hẳn một lượt).
+
+ollama:
+  url: http://127.0.0.1:11434
+
+llm:
+  model: qwen3:1.7b           # `ollama pull qwen3:1.7b` (1.4 GB). Nhỏ hơn nữa: qwen3:0.6b (kém rõ rệt).
+                              # KHÔNG dùng tag "qwen3:4b" (bản Thinking, luôn suy nghĩ dài).
+  parallel_slots: 1           # laptop chỉ cần 1 slot (Jetson: 3)
+
+chat:
+  model: null
+  temperature: 0.15
+  repeat_penalty: 1.1
+  max_tokens: 90
+  num_ctx: 4096               # QUAN TRỌNG: Ollama mặc định chỉ 4096; prompt dài hơn sẽ bị CẮT ÂM THẦM
+  timeout_sec: 180            # CPU chậm hơn Jetson nhiều
+
+classifier:
+  model: null                 # dùng chung 1 model để laptop khỏi nạp 2 model
+  temperature: 0
+  max_tokens: 3
+  num_ctx: 2048
+  timeout_sec: 180
+
+extract:
+  model: null
+  temperature: 0
+  max_tokens: 60
+  num_ctx: 2048
+  timeout_sec: 180
+
+joke:
+  model: null
+  temperature: 0.9
+  top_p: 0.95
+  repeat_penalty: 1.15
+  max_tokens: 140
+  num_ctx: 4096
+  timeout_sec: 180
+
+fun:
+  model: null
+  temperature: 0.7
+  repeat_penalty: 1.1
+  max_tokens: 160
+  num_ctx: 4096
+  timeout_sec: 180
+
+embedding:
+  model: bge-m3               # chỉ dùng khi bật lại knowledge_base trong guard.yaml
+  timeout_sec: 300
+
+# STT: CTranslate2 int8 trên CPU (không cần torch/transformers, nhẹ hơn ~2 GB).
+# Lần chạy đầu tự tải model (~500 MB) về %USERPROFILE%\.cache\huggingface.
+stt:
+  engine: faster-whisper      # Jetson dùng "transformers" + GPU
+  model: small                # tiếng Việt: small là mức thấp nhất còn dùng được; "medium" chính xác hơn, chậm ~3x
+  device: cpu
+  compute_type: int8          # laptop có GPU NVIDIA: device: cuda + compute_type: float16
+  lang_code: auto         # auto = tự nhận Việt/Anh
+  beam_size: 1
+
+tts:
+  voice: ../models/piper/vi_VN-vais1000-medium.onnx      # đường dẫn tương đối tính từ thư mục robot/
+  voice_en: ../models/piper/en_US-amy-medium.onnx        # giọng Anh (khách nói tiếng Anh)
+  sample_rate: 22050
+
+vision:                       # không dùng trong bản nhẹ (không có camera)
+  pack: buffalo_s
+  det_size: 416
+  ctx_id: -1

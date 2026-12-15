@@ -1,0 +1,17 @@
+[Unit]
+Description=IVASTBOT nut bam de noi (trang web :8443 -> mic ReSpeaker)
+After=network-online.target robot-ai.service
+Wants=network-online.target
+Wants=robot-ai.service
+
+[Service]
+User=iop
+WorkingDirectory=/home/iop/ai/phone
+Environment=HOME=/home/iop
+Environment=PATH=/home/iop/ai/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/iop/ai/bin/python /home/iop/ai/phone/server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

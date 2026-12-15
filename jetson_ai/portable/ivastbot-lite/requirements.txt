@@ -1,0 +1,10 @@
+# Bản nhẹ: KHÔNG cần torch/transformers (STT dùng faster-whisper = CTranslate2 int8) -> nhẹ hơn ~2 GB.
+fastapi>=0.115
+uvicorn>=0.30
+requests>=2.31
+PyYAML>=6.0
+numpy>=1.26,<3
+scipy>=1.11
+soundfile>=0.12
+piper-tts==1.8.0          # API voice.synthesize(...).audio_int16_bytes chỉ có từ 1.x
+faster-whisper==1.2.1

@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""
+Gửi robot đến waypoint đã lưu trong file YAML.
+
+Cách dùng:
+  ros2 run navigation waypoint_goto --name "ten_diem"
+  ros2 run navigation waypoint_goto --name "phong_hop" --file ~/my_map_waypoints.yaml
+  ros2 run navigation waypoint_goto --list
+"""
+
+import argparse
+import os
+import sys
+
+import rclpy
+from rclpy.node import Node
+from rclpy.action import ActionClient
+from rclpy.duration import Duration
+
+import yaml
+from nav2_msgs.action import NavigateToPose
+from geometry_msgs.msg import PoseStamped
+
+
+def _default_waypoints_file() -> str:
+    # Prefer the installed share copy; fall back to the source tree for dev.
+    candidates = []
+    try:
+        from ament_index_python.packages import get_package_share_directory
+        candidates.append(os.path.join(
+            get_package_share_directory('navigation'), 'maps', 'my_map_waypoints.yaml'
+        ))
+    except Exception:
+        pass
+    candidates.append(os.path.expanduser(
+        '~/ivastbot_ws/src/navigation/maps/my_map_waypoints.yaml'
+    ))
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return candidates[-1]
+
+
+DEFAULT_FILE = _default_waypoints_file()
+
+
+def load_waypoints(filepath: str) -> dict:
+    if not os.path.exists(filepath):
+        print(f"Không tìm thấy file: {filepath}")
+        sys.exit(1)
+    with open(filepath, "r") as f:
+        data = yaml.safe_load(f) or {}
+    return data.get("waypoints", {})
+
+
+class WaypointGoto(Node):
+    def __init__(self, waypoint: dict, name: str):
+        super().__init__("waypoint_goto")
+        self._name = name
+        self._waypoint = waypoint
+        self._client = ActionClient(self, NavigateToPose, "/navigate_to_pose")
+
+    def send_goal(self):
+        self.get_logger().info(f'Đang kết nối với Nav2...')
+        if not self._client.wait_for_server(timeout_sec=5.0):
+            self.get_logger().error("Không kết nối được với /navigate_to_pose. Nav2 đã chạy chưa?")
+            rclpy.shutdown()
+            return
+
+        goal = NavigateToPose.Goal()
+        goal.pose = PoseStamped()
+        goal.pose.header.frame_id = "map"
+        goal.pose.header.stamp = self.get_clock().now().to_msg()
+
+        wp = self._waypoint
+        goal.pose.pose.position.x = float(wp["x"])
+        goal.pose.pose.position.y = float(wp["y"])
+        goal.pose.pose.position.z = float(wp.get("z", 0.0))
+        goal.pose.pose.orientation.x = float(wp.get("qx", 0.0))
+        goal.pose.pose.orientation.y = float(wp.get("qy", 0.0))
+        goal.pose.pose.orientation.z = float(wp.get("qz", 0.0))
+        goal.pose.pose.orientation.w = float(wp.get("qw", 1.0))
+
+        self.get_logger().info(
+            f'Đang đi đến "{self._name}": x={wp["x"]}, y={wp["y"]}'
+        )
+        send_future = self._client.send_goal_async(goal, feedback_callback=self._feedback_cb)
+        send_future.add_done_callback(self._goal_response_cb)
+
+    def _goal_response_cb(self, future):
+        handle = future.result()
+        if not handle.accepted:
+            self.get_logger().error("Goal bị từ chối bởi Nav2.")
+            rclpy.shutdown()
+            return
+        self.get_logger().info("Goal được chấp nhận, robot đang di chuyển...")
+        result_future = handle.get_result_async()
+        result_future.add_done_callback(self._result_cb)
+
+    def _feedback_cb(self, feedback_msg):
+        dist = feedback_msg.feedback.distance_remaining
+        self.get_logger().info(f"  Còn lại: {dist:.2f} m", throttle_duration_sec=2.0)
+
+    def _result_cb(self, future):
+        result = future.result()
+        status = result.status
+        if status == 4:  # SUCCEEDED
+            self.get_logger().info(f'Đã đến "{self._name}" thành công!')
+        else:
+            self.get_logger().warn(f'Không đến được "{self._name}" (status={status})')
+        rclpy.shutdown()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Đi đến waypoint đã lưu")
+    parser.add_argument("--name", "-n", type=str, help="Tên điểm cần đến")
+    parser.add_argument(
+        "--file", "-f", type=str, default=DEFAULT_FILE,
+        help=f"Đường dẫn file YAML (mặc định: {DEFAULT_FILE})"
+    )
+    parser.add_argument("--list", "-l", action="store_true", help="Liệt kê các waypoint đã lưu")
+
+    args, _ = parser.parse_known_args()
+    filepath = os.path.expanduser(args.file)
+    waypoints = load_waypoints(filepath)
+
+    if args.list:
+        if not waypoints:
+            print(f"Chưa có waypoint nào trong {filepath}")
+        else:
+            print(f"Waypoints trong {filepath}:")
+            for name, pose in waypoints.items():
+                print(f"  {name}: x={pose['x']}, y={pose['y']}")
+        return
+
+    if not args.name:
+        parser.error("Cần truyền --name. Ví dụ: --name 'phong_hop'")
+
+    if args.name not in waypoints:
+        print(f'Không tìm thấy waypoint "{args.name}" trong {filepath}')
+        print(f"Các điểm có sẵn: {list(waypoints.keys())}")
+        sys.exit(1)
+
+    rclpy.init()
+    node = WaypointGoto(waypoints[args.name], args.name)
+    node.send_goal()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        node.get_logger().info("Đã hủy.")
+    finally:
+        node.destroy_node()
+
+
+if __name__ == "__main__":
+    main()

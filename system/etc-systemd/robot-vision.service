@@ -1,0 +1,16 @@
+[Unit]
+Description=Robot vision (camera -> face lock / re-ID -> robot-ai)
+After=robot-ai.service
+Wants=robot-ai.service
+
+[Service]
+User=iop
+WorkingDirectory=/home/iop/ai/robot
+Environment=HOME=/home/iop
+Environment=CAM_SOURCE=auto
+ExecStart=/home/iop/ai/bin/python /home/iop/ai/robot/vision.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

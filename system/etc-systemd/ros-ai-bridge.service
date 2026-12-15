@@ -1,0 +1,16 @@
+[Unit]
+Description=ROS 2 <-> AI server bridge (/ai/ask /ai/reply /ai/say /ai/status)
+After=robot-ai.service network-online.target
+Wants=robot-ai.service
+
+[Service]
+User=iop
+Environment=HOME=/home/iop
+Environment=ROS_DOMAIN_ID=1
+Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ExecStart=/bin/bash -lc 'source /opt/ros/jazzy/setup.bash && source /home/iop/ros2_ws/install/setup.bash && exec ros2 run jetson_ai_bridge bridge'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
